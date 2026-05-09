@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="10" fill="#121212"/>
+  <!-- steam -->
+  <path d="M22 14c0 3 3 3 3 6s-3 3-3 6" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  <path d="M32 12c0 3 3 3 3 6s-3 3-3 6" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  <path d="M42 14c0 3 3 3 3 6s-3 3-3 6" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  <!-- cup body -->
+  <path d="M14 30h32v10c0 6-4 12-12 12H26c-8 0-12-6-12-12V30Z" fill="#D4AF37"/>
+  <!-- saucer -->
+  <ellipse cx="30" cy="55" rx="22" ry="3.5" fill="#D4AF37" opacity="0.7"/>
+  <!-- handle -->
+  <path d="M46 33c5 0 8 3 8 7s-3 7-8 7" stroke="#D4AF37" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <!-- coffee surface highlight -->
+  <ellipse cx="30" cy="32" rx="14" ry="2" fill="#121212" opacity="0.4"/>
+</svg>
