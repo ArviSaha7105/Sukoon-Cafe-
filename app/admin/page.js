@@ -1,9 +1,11 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, LogOut, Search, RefreshCw, Trash2, CheckCircle, XCircle, Users, CalendarDays, ClipboardList, Crown, Mail, Phone, MessageSquare, Plus, Pencil, MessageCircle, Copy, Download, ArrowUpDown, Sun, Sunset, Moon, Printer, History, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { Lock, LogOut, Search, RefreshCw, Trash2, CheckCircle, XCircle, Users, CalendarDays, ClipboardList, Crown, Mail, Phone, MessageSquare, Plus, Pencil, MessageCircle, Copy, Download, ArrowUpDown, Sun, Sunset, Moon, Printer, History, ShieldCheck, ShieldAlert, Receipt as ReceiptIcon, Coffee, IndianRupee, Hash, Minus, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import Receipt, { printReceipt } from '@/components/Receipt';
+import Bill, { printBill } from '@/components/Bill';
+import cafeData from '@/lib/cafe-data.json';
 
 const STATUSES = [
   { value: 'confirmed', label: 'Confirmed', color: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10' },
@@ -65,6 +67,11 @@ export default function AdminPage() {
   const [logins, setLogins] = useState([]);
   const [loginStats, setLoginStats] = useState({ total: 0, success: 0, failed: 0, last: null });
   const [printTarget, setPrintTarget] = useState(null);
+  const [bills, setBills] = useState([]);
+  const [billStats, setBillStats] = useState({ total: 0, today: 0, revenueToday: 0, revenueAll: 0 });
+  const [showBillBuilder, setShowBillBuilder] = useState(false);
+  const [billPrefill, setBillPrefill] = useState(null);
+  const [billPrintTarget, setBillPrintTarget] = useState(null);
 
   useEffect(() => {
     const k = typeof window !== 'undefined' ? sessionStorage.getItem('sukoon_admin_key') : null;
@@ -116,6 +123,58 @@ export default function AdminPage() {
   function doPrint(r) {
     setPrintTarget(r);
     printReceipt();
+  }
+
+  async function fetchBills() {
+    try {
+      const res = await fetch('/api/bills', { headers: { 'x-admin-key': adminKey() || '' } });
+      if (!res.ok) throw new Error((await res.json()).error || 'Failed');
+      const data = await res.json();
+      setBills(data.bills || []);
+      setBillStats(data.stats || { total: 0, today: 0, revenueToday: 0, revenueAll: 0 });
+    } catch (e) { toast.error(e.message); }
+  }
+
+  async function saveBill(payload, opts = {}) {
+    const res = await fetch('/api/bills', { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+    toast.success(`Bill ${data.billNo} saved`);
+    setShowBillBuilder(false);
+    setBillPrefill(null);
+    fetchBills();
+    if (opts.print) {
+      setBillPrintTarget(data.bill);
+      printBill();
+    }
+    return data.bill;
+  }
+
+  async function updateBill(id, body) {
+    try {
+      const res = await fetch(`/api/bills/${id}`, { method: 'PATCH', headers: authHeaders(), body: JSON.stringify(body) });
+      if (!res.ok) throw new Error((await res.json()).error || 'Failed');
+      toast.success('Updated'); fetchBills();
+    } catch (e) { toast.error(e.message); }
+  }
+
+  async function removeBill(id) {
+    if (!confirm('Delete this bill? This cannot be undone.')) return;
+    try {
+      const res = await fetch(`/api/bills/${id}`, { method: 'DELETE', headers: authHeaders() });
+      if (!res.ok) throw new Error((await res.json()).error || 'Failed');
+      toast.success('Deleted'); fetchBills();
+    } catch (e) { toast.error(e.message); }
+  }
+
+  function reprintBill(b) { setBillPrintTarget(b); printBill(); }
+
+  function billFromReservation(r) {
+    setBillPrefill({
+      name: r.name, phone: r.phone, email: r.email, table: '',
+      reservationId: r.id,
+    });
+    setShowBillBuilder(true);
   }
 
   async function patchReservation(id, body) {
@@ -263,6 +322,7 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen pt-28 pb-20 px-6">
       <Receipt reservation={printTarget} />
+      <Bill bill={billPrintTarget} />
       <div className="max-w-[1400px] mx-auto">
         {/* Header */}
         <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
@@ -293,6 +353,7 @@ export default function AdminPage() {
         {/* Tabs */}
         <div className="flex gap-1 border-b border-gold/30 mb-8">
           <TabBtn active={tab === 'reservations'} onClick={() => setTab('reservations')} icon={<ClipboardList size={14} />} label="Reservations" />
+          <TabBtn active={tab === 'bills'} onClick={() => setTab('bills')} icon={<ReceiptIcon size={14} />} label="Billing" />
           <TabBtn active={tab === 'logins'} onClick={() => setTab('logins')} icon={<History size={14} />} label="Activity Log" />
         </div>
 
@@ -412,6 +473,7 @@ export default function AdminPage() {
                           <a href={whatsappLink(r)} target="_blank" rel="noopener noreferrer" title="WhatsApp" className="p-2 border border-gold/30 hover:border-emerald-400 text-emerald-400/80 hover:text-emerald-400"><MessageCircle size={14} /></a>
                           <button onClick={() => copyDetails(r)} title="Copy details" className="p-2 border border-gold/30 hover:border-gold text-ivory/70 hover:text-gold"><Copy size={14} /></button>
                           <button onClick={() => doPrint(r)} title="Print receipt" className="p-2 border border-gold/30 hover:border-gold text-ivory/70 hover:text-gold"><Printer size={14} /></button>
+                          <button onClick={() => billFromReservation(r)} title="Create bill" className="p-2 border border-gold/30 hover:border-gold text-gold/80 hover:text-gold"><ReceiptIcon size={14} /></button>
                           <button onClick={() => { setSelected(r); setEditing(true); }} title="Edit" className="p-2 border border-gold/30 hover:border-gold text-gold/80 hover:text-gold"><Pencil size={14} /></button>
                           {r.status !== 'seated' && r.status !== 'completed' && (
                             <button onClick={() => updateStatus(r.id, 'seated')} title="Mark seated" className="p-2 border border-gold/30 hover:border-emerald-400 text-emerald-400/70 hover:text-emerald-400"><CheckCircle size={14} /></button>
@@ -436,6 +498,8 @@ export default function AdminPage() {
           </div>
         </div>
         </>
+        ) : tab === 'bills' ? (
+          <BillsView bills={bills} stats={billStats} onNew={() => { setBillPrefill(null); setShowBillBuilder(true); }} onPrint={reprintBill} onUpdate={updateBill} onDelete={removeBill} />
         ) : (
           <ActivityLog logins={logins} stats={loginStats} />
         )}
@@ -506,6 +570,17 @@ export default function AdminPage() {
                 <button onClick={() => setShowNew(false)} className="text-ivory/60 hover:text-gold"><XCircle size={24} /></button>
               </div>
               <ReservationForm onCancel={() => setShowNew(false)} onSubmit={createManual} submitLabel="Create booking" />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bill Builder Modal */}
+      <AnimatePresence>
+        {showBillBuilder && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] bg-midnight/90 backdrop-blur-md flex items-start justify-center p-6 overflow-y-auto" onClick={() => { setShowBillBuilder(false); setBillPrefill(null); }}>
+            <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.4 }} className="bg-midnight border border-gold w-full max-w-5xl my-8" onClick={(e) => e.stopPropagation()}>
+              <BillBuilder prefill={billPrefill} onCancel={() => { setShowBillBuilder(false); setBillPrefill(null); }} onSave={saveBill} />
             </motion.div>
           </motion.div>
         )}
@@ -674,5 +749,289 @@ function ReservationForm({ initial, onCancel, onSubmit, submitLabel }) {
         <button type="submit" disabled={submitting} className="btn-gold btn-gold-solid !py-2 !px-5 text-[0.7rem] disabled:opacity-50">{submitting ? 'Saving…' : submitLabel}</button>
       </div>
     </form>
+  );
+}
+
+
+// =================== BILLING ===================
+
+const GST_RATE = 0.18;
+const fmtINR = (n) => `₹${Number(n || 0).toFixed(2)}`;
+function priceOf(item) {
+  if (typeof item.price === 'number') return item.price;
+  const m = String(item.price || '').replace(/[^\d.]/g, '');
+  return m ? parseFloat(m) : 0;
+}
+
+function BillBuilder({ prefill, onCancel, onSave }) {
+  const [customer, setCustomer] = useState({
+    name: prefill?.name || '', phone: prefill?.phone || '', email: prefill?.email || '', table: prefill?.table || '',
+  });
+  const [items, setItems] = useState([]); // [{ id, qty }]
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('All');
+  const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [submitting, setSubmitting] = useState(false);
+
+  const categories = ['All', ...new Set(cafeData.menu.map((m) => m.category))];
+  const filteredMenu = cafeData.menu.filter((m) => {
+    if (category !== 'All' && m.category !== category) return false;
+    if (search && !(m.name.toLowerCase().includes(search.toLowerCase()) || m.notes?.toLowerCase().includes(search.toLowerCase()))) return false;
+    return true;
+  });
+
+  function addItem(menuItem) {
+    setItems((prev) => {
+      const existing = prev.find((p) => p.id === menuItem.id);
+      if (existing) return prev.map((p) => p.id === menuItem.id ? { ...p, qty: p.qty + 1 } : p);
+      return [...prev, { id: menuItem.id, qty: 1 }];
+    });
+  }
+  function setQty(id, qty) {
+    if (qty <= 0) return setItems((p) => p.filter((it) => it.id !== id));
+    setItems((p) => p.map((it) => it.id === id ? { ...it, qty: Math.min(99, qty) } : it));
+  }
+
+  // Live computation (mirrors backend)
+  const lineItems = items.map((it) => {
+    const m = cafeData.menu.find((x) => x.id === it.id);
+    const price = priceOf(m);
+    return { ...m, price, qty: it.qty, lineTotal: price * it.qty };
+  });
+  const subtotal = lineItems.reduce((a, b) => a + b.lineTotal, 0);
+  const gst = Math.round(subtotal * GST_RATE * 100) / 100;
+  const cgst = Math.round((gst / 2) * 100) / 100;
+  const sgst = Math.round((gst - cgst) * 100) / 100;
+  const total = Math.round((subtotal + gst) * 100) / 100;
+
+  async function handleSave(opts) {
+    if (!customer.name.trim() || !customer.phone.trim()) { toast.error('Customer name and phone are required'); return; }
+    if (items.length === 0) { toast.error('Add at least one item'); return; }
+    setSubmitting(true);
+    try {
+      await onSave({
+        customer,
+        items: items.map((it) => ({ id: it.id, qty: it.qty })),
+        paymentMethod,
+        reservationId: prefill?.reservationId || null,
+      }, opts);
+    } catch (e) { toast.error(e.message); } finally { setSubmitting(false); }
+  }
+
+  return (
+    <div>
+      <div className="flex justify-between items-start p-6 border-b border-gold/30">
+        <div>
+          <div className="section-eyebrow mb-1">Point of Sale</div>
+          <div className="font-serif text-3xl text-ivory">New <span className="italic text-gold">Bill</span></div>
+        </div>
+        <button onClick={onCancel} className="text-ivory/60 hover:text-gold"><XCircle size={24} /></button>
+      </div>
+
+      <div className="grid lg:grid-cols-5 gap-0">
+        {/* LEFT — menu picker */}
+        <div className="lg:col-span-3 p-6 border-r border-gold/20">
+          <div className="section-eyebrow mb-3">Menu</div>
+          <div className="flex flex-wrap gap-2 mb-3">
+            {categories.map((c) => (
+              <button key={c} type="button" onClick={() => setCategory(c)} className={`px-3 py-1.5 text-[0.6rem] tracking-[0.22em] uppercase border transition ${category === c ? 'bg-gold text-midnight border-gold' : 'border-gold/30 text-ivory/70 hover:border-gold'}`}>{c}</button>
+            ))}
+          </div>
+          <div className="flex items-center border-b border-gold/40 px-2 mb-4">
+            <Search size={14} className="text-gold/70" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search menu…" className="bg-transparent text-ivory placeholder-ivory/40 px-2 py-2 outline-none text-sm flex-1" />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3 max-h-[440px] overflow-y-auto pr-2">
+            {filteredMenu.map((m) => (
+              <button key={m.id} type="button" onClick={() => addItem(m)} className="text-left border border-gold/20 hover:border-gold p-3 bg-black/30 transition group">
+                <div className="flex justify-between gap-2 items-start">
+                  <div className="font-serif text-ivory leading-tight">{m.name}</div>
+                  <div className="text-gold text-xs whitespace-nowrap">{fmtINR(priceOf(m))}</div>
+                </div>
+                <div className="text-[0.55rem] tracking-[0.22em] uppercase text-gold/60 mt-1">{m.category}</div>
+                <div className="text-[10px] text-ivory/40 mt-1.5 italic line-clamp-2">{m.notes}</div>
+                <div className="mt-2 text-[0.6rem] tracking-[0.22em] uppercase text-gold/0 group-hover:text-gold transition flex items-center gap-1"><Plus size={11} /> Add</div>
+              </button>
+            ))}
+            {filteredMenu.length === 0 && <div className="text-ivory/40 italic font-serif text-center py-8 col-span-full">No items match.</div>}
+          </div>
+        </div>
+
+        {/* RIGHT — bill cart */}
+        <div className="lg:col-span-2 p-6 bg-black/30 flex flex-col">
+          <div className="section-eyebrow mb-3">Customer</div>
+          <div className="grid grid-cols-2 gap-3 mb-5">
+            <div className="col-span-2"><label className="lux-label">Name *</label><input className="lux-input" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} /></div>
+            <div><label className="lux-label">Phone *</label><input className="lux-input" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} /></div>
+            <div><label className="lux-label">Table</label><input className="lux-input" placeholder="e.g. T-7" value={customer.table} onChange={(e) => setCustomer({ ...customer, table: e.target.value })} /></div>
+            <div className="col-span-2"><label className="lux-label">Email</label><input className="lux-input" type="email" value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} /></div>
+          </div>
+
+          <div className="section-eyebrow mb-3 flex items-center justify-between">
+            <span>Items</span>
+            {items.length > 0 && <button type="button" onClick={() => setItems([])} className="text-rose-400/70 text-[0.6rem] tracking-[0.22em] hover:text-rose-400">Clear</button>}
+          </div>
+          <div className="flex-1 overflow-y-auto max-h-[260px] mb-4 -mr-2 pr-2">
+            {lineItems.length === 0 ? (
+              <div className="text-ivory/30 italic font-serif text-center py-8 border border-dashed border-gold/15">Tap items on the left to add them.</div>
+            ) : (
+              <ul className="space-y-2">
+                {lineItems.map((it) => (
+                  <li key={it.id} className="flex items-center justify-between gap-2 border border-gold/15 p-2.5">
+                    <div className="flex-1 min-w-0">
+                      <div className="text-ivory text-sm font-serif truncate">{it.name}</div>
+                      <div className="text-ivory/45 text-[10px]">{fmtINR(it.price)} ea</div>
+                    </div>
+                    <div className="flex items-center border border-gold/30">
+                      <button type="button" onClick={() => setQty(it.id, it.qty - 1)} className="px-2 py-1 text-gold hover:bg-gold/10"><Minus size={12} /></button>
+                      <span className="px-2.5 text-sm text-ivory min-w-[24px] text-center">{it.qty}</span>
+                      <button type="button" onClick={() => setQty(it.id, it.qty + 1)} className="px-2 py-1 text-gold hover:bg-gold/10"><Plus size={12} /></button>
+                    </div>
+                    <div className="text-gold text-sm w-20 text-right">{fmtINR(it.lineTotal)}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Totals */}
+          <div className="border-t border-gold/30 pt-4 space-y-1.5 text-sm">
+            <Tot label="Subtotal" value={fmtINR(subtotal)} />
+            <Tot label="CGST · 9%" value={fmtINR(cgst)} muted />
+            <Tot label="SGST · 9%" value={fmtINR(sgst)} muted />
+            <Tot label="GST · 18%" value={fmtINR(gst)} muted small />
+          </div>
+          <div className="border-t-2 border-gold mt-2 pt-3 flex justify-between items-baseline">
+            <span className="font-serif text-xl text-ivory">Total</span>
+            <span className="font-serif text-3xl text-gold">{fmtINR(total)}</span>
+          </div>
+
+          {/* Payment */}
+          <div className="mt-5">
+            <div className="section-eyebrow mb-2">Payment Method</div>
+            <div className="flex flex-wrap gap-2">
+              {['cash', 'card', 'upi', 'pending'].map((p) => (
+                <button key={p} type="button" onClick={() => setPaymentMethod(p)} className={`px-3 py-2 text-[0.65rem] tracking-[0.22em] uppercase border transition ${paymentMethod === p ? 'bg-gold text-midnight border-gold' : 'border-gold/30 text-ivory/70 hover:border-gold'}`}>{p}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="mt-6 flex flex-col gap-2.5">
+            <button type="button" onClick={() => handleSave({ print: true })} disabled={submitting || items.length === 0} className="btn-gold btn-gold-solid w-full disabled:opacity-50 flex items-center justify-center gap-2">
+              <Printer size={14} /> Save & Print Bill
+            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => handleSave({ print: false })} disabled={submitting || items.length === 0} className="flex-1 btn-gold !py-2 disabled:opacity-50">Save Only</button>
+              <button type="button" onClick={onCancel} className="px-4 py-2 text-[0.7rem] tracking-[0.22em] uppercase border border-gold/30 text-ivory/70 hover:border-gold">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Tot({ label, value, muted, small }) {
+  return (
+    <div className={`flex justify-between ${muted ? 'text-ivory/55' : 'text-ivory/85'} ${small ? 'text-xs' : ''}`}>
+      <span>{label}</span><span>{value}</span>
+    </div>
+  );
+}
+
+function BillsView({ bills, stats, onNew, onPrint, onUpdate, onDelete }) {
+  const [q, setQ] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const filtered = bills.filter((b) => {
+    if (statusFilter !== 'all' && b.status !== statusFilter) return false;
+    if (q) {
+      const t = q.toLowerCase();
+      if (!(b.billNo?.toLowerCase().includes(t) || b.customer?.name?.toLowerCase().includes(t) || b.customer?.phone?.includes(t) || b.customer?.table?.toLowerCase().includes(t))) return false;
+    }
+    return true;
+  });
+  function fmtTime(ts) {
+    try { return new Date(ts).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ts; }
+  }
+  return (
+    <>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <Stat icon={<ReceiptIcon />} label="Total Bills" value={stats.total} />
+        <Stat icon={<ReceiptIcon />} label="Today" value={stats.today} highlight />
+        <Stat icon={<IndianRupee />} label="Revenue Today" value={fmtINR(stats.revenueToday)} highlight />
+        <Stat icon={<IndianRupee />} label="Lifetime Revenue" value={fmtINR(stats.revenueAll)} />
+      </div>
+
+      <div className="border border-gold/25 p-4 mb-3 flex flex-wrap items-center gap-3 justify-between">
+        <div className="flex items-center border-b border-gold/40 px-2 flex-1 min-w-[220px]">
+          <Search size={16} className="text-gold/70" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search bill no, name, phone or table…" className="bg-transparent text-ivory placeholder-ivory/40 px-2 py-2 outline-none text-sm flex-1" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {['all', 'open', 'paid', 'void'].map((s) => (
+            <button key={s} onClick={() => setStatusFilter(s)} className={`px-3 py-2 text-[0.65rem] tracking-[0.22em] uppercase border transition ${statusFilter === s ? 'bg-gold text-midnight border-gold' : 'border-gold/30 text-ivory/70 hover:border-gold'}`}>{s}</button>
+          ))}
+        </div>
+        <button onClick={onNew} className="btn-gold btn-gold-solid !py-2.5 !px-4 text-[0.7rem] flex items-center gap-2">
+          <Plus size={14} /> New Bill
+        </button>
+      </div>
+
+      <div className="border border-gold/25 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-black/40 text-gold uppercase tracking-[0.2em] text-[0.6rem]">
+              <tr>
+                <th className="text-left px-3 py-4">Bill No</th>
+                <th className="text-left px-3 py-4">Date</th>
+                <th className="text-left px-3 py-4">Customer</th>
+                <th className="text-left px-3 py-4">Table</th>
+                <th className="text-left px-3 py-4">Items</th>
+                <th className="text-right px-3 py-4">Total</th>
+                <th className="text-left px-3 py-4">Payment</th>
+                <th className="text-left px-3 py-4">Status</th>
+                <th className="text-right px-3 py-4">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((b) => (
+                <tr key={b.id} className="border-t border-gold/15 hover:bg-gold/5">
+                  <td className="px-3 py-4 font-mono text-gold text-xs whitespace-nowrap">{b.billNo}</td>
+                  <td className="px-3 py-4 text-ivory/85 text-xs whitespace-nowrap">{fmtTime(b.createdAt)}</td>
+                  <td className="px-3 py-4">
+                    <div className="text-ivory font-serif">{b.customer?.name}</div>
+                    <div className="text-ivory/45 text-xs">{b.customer?.phone}</div>
+                  </td>
+                  <td className="px-3 py-4 text-ivory/85">{b.customer?.table || <span className="text-ivory/30">—</span>}</td>
+                  <td className="px-3 py-4 text-ivory/65 text-xs">{b.items?.reduce((a, i) => a + (i.qty || 0), 0)} qty · {b.items?.length} item(s)</td>
+                  <td className="px-3 py-4 text-right text-gold font-medium">{fmtINR(b.total)}</td>
+                  <td className="px-3 py-4 text-ivory/85 uppercase text-xs">{b.paymentMethod}</td>
+                  <td className="px-3 py-4">
+                    <select value={b.status} onChange={(e) => onUpdate(b.id, { status: e.target.value })} className="bg-midnight border border-gold/30 text-ivory text-[0.6rem] tracking-[0.22em] uppercase px-2 py-1 outline-none">
+                      <option value="open">Open</option>
+                      <option value="paid">Paid</option>
+                      <option value="void">Void</option>
+                    </select>
+                  </td>
+                  <td className="px-3 py-4 text-right">
+                    <div className="inline-flex gap-1.5">
+                      <button onClick={() => onPrint(b)} title="Re-print" className="p-2 border border-gold/30 hover:border-gold text-gold/80 hover:text-gold"><Printer size={14} /></button>
+                      {b.status !== 'paid' && (
+                        <button onClick={() => onUpdate(b.id, { status: 'paid' })} title="Mark paid" className="p-2 border border-gold/30 hover:border-emerald-400 text-emerald-400/70 hover:text-emerald-400"><CheckCircle size={14} /></button>
+                      )}
+                      <button onClick={() => onDelete(b.id)} title="Delete" className="p-2 border border-gold/30 hover:border-rose-500 text-rose-500/70 hover:text-rose-500"><Trash2 size={14} /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {filtered.length === 0 && (
+            <div className="text-center py-16 text-ivory/40 italic font-serif text-lg">No bills yet. Create one to get started.</div>
+          )}
+        </div>
+      </div>
+    </>
   );
 }

@@ -426,6 +426,150 @@ backend:
           agent: "testing"
           comment: "✅ PASSED - Verified that: (1) Most recent successful login exists with success: true, (2) Stats show total >= 2, success >= 1, failed >= 1, (3) GET /api/admin/logins does NOT create admin_logins entries (count remained constant across multiple GET requests), (4) Previous endpoints (POST /api/reservations, GET /api/reservations) still work correctly"
 
+  - task: "POST /api/bills without admin key returns 401"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - POST /api/bills without x-admin-key header returns 401 with { error: 'Unauthorized' }"
+
+  - task: "POST /api/bills with admin key creates bill with correct calculations"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - POST /api/bills with x-admin-key and valid data returns 200. Verified: billNo starts with 'SC', subtotal=1518 (349*2+280+540), gst=273.24 (18%), cgst=136.62, sgst=136.62, total=1791.24. Items array has 3 entries with name/price/qty/lineTotal. Customer data matches input (name, phone, email, table). Status='open', paymentMethod='card'. Bill ID captured for subsequent tests."
+
+  - task: "POST /api/bills with empty items array returns 400"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - POST /api/bills with empty items array returns 400 with { error: 'At least one item is required' }"
+
+  - task: "POST /api/bills with missing customer.name returns 400"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - POST /api/bills with missing customer.name returns 400 with { error: 'Customer name and phone are required' }"
+
+  - task: "POST /api/bills with unknown item id returns 400"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - POST /api/bills with item id 999 (non-existent) returns 400 with { error: 'Unknown item id 999' }. Error message correctly identifies the invalid item ID."
+
+  - task: "GET /api/bills without admin key returns 401"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - GET /api/bills without x-admin-key header returns 401 with { error: 'Unauthorized' }"
+
+  - task: "GET /api/bills with admin key returns bills array and stats"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - GET /api/bills with x-admin-key returns 200 with { ok: true, bills: [...], stats: {...} }. Stats object contains numeric fields: total (1), today (1), revenueToday (1791.24), revenueAll (1791.24). Bill from test 2 is present in the bills array. All fields verified."
+
+  - task: "PATCH /api/bills/{id} with valid status updates successfully"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - PATCH /api/bills/{id} with { status: 'paid' } returns 200 with { ok: true }. Verified via GET that status was updated to 'paid' in database."
+
+  - task: "PATCH /api/bills/{id} with invalid status returns 400"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - PATCH /api/bills/{id} with { status: 'foo' } returns 400 with { error: 'Invalid status' }. Valid statuses are: open, paid, void."
+
+  - task: "PATCH /api/bills/{id} for nonexistent bill returns 404"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - PATCH /api/bills/nonexistent-id-12345 returns 404 with { error: 'Not found' }"
+
+  - task: "DELETE /api/bills/{id} with admin key removes bill successfully"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - DELETE /api/bills/{id} with x-admin-key returns 200 with { ok: true }. Verified via GET that bill is no longer in the bills array."
+
+  - task: "DELETE /api/bills/{id} without admin key returns 401"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - DELETE /api/bills/{id} without x-admin-key header returns 401 with { error: 'Unauthorized' }"
+
 frontend:
   - task: "Frontend testing"
     implemented: true
@@ -442,16 +586,23 @@ frontend:
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 4
+  test_sequence: 5
   run_ui: false
 
 test_plan:
   current_focus:
-    - "Admin login activity logging - failed login attempt"
-    - "Admin login activity logging - successful login attempt"
-    - "GET /api/admin/logins without admin key"
-    - "GET /api/admin/logins with admin key and stats"
-    - "Verify admin login activity logging data integrity"
+    - "POST /api/bills without admin key returns 401"
+    - "POST /api/bills with admin key creates bill with correct calculations"
+    - "POST /api/bills with empty items array returns 400"
+    - "POST /api/bills with missing customer.name returns 400"
+    - "POST /api/bills with unknown item id returns 400"
+    - "GET /api/bills without admin key returns 401"
+    - "GET /api/bills with admin key returns bills array and stats"
+    - "PATCH /api/bills/{id} with valid status updates successfully"
+    - "PATCH /api/bills/{id} with invalid status returns 400"
+    - "PATCH /api/bills/{id} for nonexistent bill returns 404"
+    - "DELETE /api/bills/{id} with admin key removes bill successfully"
+    - "DELETE /api/bills/{id} without admin key returns 401"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -465,3 +616,5 @@ agent_communication:
       message: "Extended PATCH support regression testing completed successfully. All 9 tests passed: (1) Admin login works, (2) Reservation creation works, (3) PATCH with multiple fields (name, phone, guests, date, time, requests, status) updates successfully, (4) All updated fields persist correctly in database (verified via GET), (5) PATCH with empty body returns 400 'No valid fields to update', (6) PATCH with invalid status returns 400 'Invalid status', (7) PATCH with status-only update still works (backward compatibility maintained), (8) PATCH without admin key returns 401 'Unauthorized', (9) DELETE and verification works correctly. Extended PATCH functionality is fully operational and backward compatible. No critical issues found."
     - agent: "testing"
       message: "Admin login activity logging feature testing completed successfully. All 20 tests passed (14 existing + 6 new): NEW TESTS: (1) POST /api/admin/login with WRONG password returns 401 and logs failed attempt to admin_logins collection, (2) POST /api/admin/login with CORRECT password returns 200 with key and logs successful attempt, (3) GET /api/admin/logins without x-admin-key returns 401 Unauthorized, (4) GET /api/admin/logins with x-admin-key returns 200 with logins array (6 entries) and stats object (total: 6, success: 3, failed: 3, last: timestamp), (5) Logins array structure verified: each entry has id (UUID), timestamp (ISO string), success (boolean), ip (string), userAgent (string), sorted by timestamp descending, (6) Verified GET /api/admin/logins does NOT create admin_logins entries (count remained 6 across multiple requests). All previous endpoints (POST /api/reservations, GET /api/reservations) still work correctly. No critical issues found."
+    - agent: "testing"
+      message: "Billing endpoints testing completed successfully. All 12 tests passed: (1) POST /api/bills without admin key returns 401 Unauthorized, (2) POST /api/bills with admin key creates bill with correct calculations - billNo starts with 'SC', subtotal=1518, gst=273.24 (18%), cgst=136.62, sgst=136.62, total=1791.24, items array has 3 entries with all required fields, customer data matches input, status='open', paymentMethod='card', (3) POST with empty items array returns 400, (4) POST with missing customer.name returns 400, (5) POST with unknown item id 999 returns 400 with 'Unknown item id 999', (6) GET /api/bills without admin key returns 401, (7) GET /api/bills with admin key returns bills array and stats (total, today, revenueToday, revenueAll), (8) PATCH /api/bills/{id} with status 'paid' updates successfully, (9) PATCH with invalid status 'foo' returns 400, (10) PATCH nonexistent bill returns 404, (11) DELETE /api/bills/{id} with admin key removes bill successfully, (12) DELETE without admin key returns 401. All billing CRUD operations working correctly with proper admin authentication, GST calculations (18% split as 9% CGST + 9% SGST), and error handling. No critical issues found."

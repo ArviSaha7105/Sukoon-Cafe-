@@ -1,689 +1,697 @@
 #!/usr/bin/env python3
 """
-Backend API Test Suite for Sukoon Cafe
-Tests admin authentication and reservations CRUD endpoints
+Backend API tests for Sukoon Cafe Billing endpoints
+Tests all billing CRUD operations with admin authentication
 """
 
 import requests
 import json
-from datetime import datetime, timedelta
+import sys
 
-# Load base URL from environment
+# Configuration
 BASE_URL = "https://dumdum-brew.preview.emergentagent.com/api"
 ADMIN_KEY = "sukoon-admin-2025"
 
-def print_test(name, passed, details=""):
-    status = "✅ PASSED" if passed else "❌ FAILED"
-    print(f"\n{status}: {name}")
-    if details:
-        print(f"  Details: {details}")
-
-def test_health_check():
-    """Test 14: GET / health check"""
+def test_1_post_bills_without_admin_key():
+    """Test 1: POST /api/bills WITHOUT x-admin-key → 401"""
+    print("\n" + "="*80)
+    print("TEST 1: POST /api/bills WITHOUT x-admin-key → 401")
+    print("="*80)
+    
     try:
-        response = requests.get(f"{BASE_URL.replace('/api', '/api')}", timeout=10)
-        data = response.json()
-        passed = (
-            response.status_code == 200 and
-            data.get("ok") == True and
-            data.get("app") == "Sukoon Cafe" and
-            data.get("version") == "1.0"
-        )
-        print_test(
-            "Health check endpoint (GET /api)",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("Health check endpoint", False, f"Exception: {str(e)}")
-        return False
-
-def test_admin_login_success():
-    """Test 1: POST /api/admin/login with correct password"""
-    try:
-        response = requests.post(
-            f"{BASE_URL}/admin/login",
-            json={"password": ADMIN_KEY},
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 200 and
-            data.get("ok") == True and
-            data.get("key") == ADMIN_KEY
-        )
-        print_test(
-            "Admin login with correct password",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("Admin login with correct password", False, f"Exception: {str(e)}")
-        return False
-
-def test_admin_login_failure():
-    """Test 2: POST /api/admin/login with wrong password"""
-    try:
-        response = requests.post(
-            f"{BASE_URL}/admin/login",
-            json={"password": "wrong-password"},
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 401 and
-            data.get("error") == "Invalid password"
-        )
-        print_test(
-            "Admin login with wrong password",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("Admin login with wrong password", False, f"Exception: {str(e)}")
-        return False
-
-def test_create_reservations():
-    """Test 3: POST /api/reservations (public) - create 2 reservations"""
-    reservation_ids = []
-    try:
-        # Create first reservation
-        tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
-        reservation1 = {
-            "name": "Aisha Khan",
-            "email": "aisha.khan@example.com",
-            "phone": "+92-300-1234567",
-            "guests": 4,
-            "date": tomorrow,
-            "time": "19:00",
-            "requests": "Window seat preferred"
+        url = f"{BASE_URL}/bills"
+        payload = {
+            "customer": {
+                "name": "Aman Verma",
+                "phone": "+91 99999 11111",
+                "email": "aman@test.com",
+                "table": "T-7"
+            },
+            "items": [
+                {"id": 1, "qty": 2},
+                {"id": 4, "qty": 1},
+                {"id": 7, "qty": 1}
+            ],
+            "paymentMethod": "card"
         }
-        response1 = requests.post(f"{BASE_URL}/reservations", json=reservation1, timeout=10)
-        data1 = response1.json()
         
-        # Create second reservation
-        day_after = (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")
-        reservation2 = {
-            "name": "Bilal Ahmed",
-            "email": "bilal.ahmed@example.com",
-            "phone": "+92-321-9876543",
-            "guests": 2,
-            "date": day_after,
-            "time": "20:30",
-            "requests": "Celebrating anniversary"
+        response = requests.post(url, json=payload, timeout=10)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 401:
+            print("✅ TEST 1 PASSED - Returns 401 without admin key")
+            return True
+        else:
+            print(f"❌ TEST 1 FAILED - Expected 401, got {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ TEST 1 FAILED - Exception: {str(e)}")
+        return False
+
+
+def test_2_post_bills_with_admin_key():
+    """Test 2: POST /api/bills WITH x-admin-key and valid data → 200"""
+    print("\n" + "="*80)
+    print("TEST 2: POST /api/bills WITH x-admin-key and valid data → 200")
+    print("="*80)
+    
+    try:
+        url = f"{BASE_URL}/bills"
+        headers = {"x-admin-key": ADMIN_KEY}
+        payload = {
+            "customer": {
+                "name": "Aman Verma",
+                "phone": "+91 99999 11111",
+                "email": "aman@test.com",
+                "table": "T-7"
+            },
+            "items": [
+                {"id": 1, "qty": 2},  # Gold-Dust Latte ₹349 x 2 = 698
+                {"id": 4, "qty": 1},  # Saffron Croissant ₹280 x 1 = 280
+                {"id": 7, "qty": 1}   # Truffle Mushroom Toast ₹540 x 1 = 540
+            ],
+            "paymentMethod": "card"
         }
-        response2 = requests.post(f"{BASE_URL}/reservations", json=reservation2, timeout=10)
-        data2 = response2.json()
         
-        passed = (
-            response1.status_code == 200 and
-            response2.status_code == 200 and
-            data1.get("ok") == True and
-            data2.get("ok") == True and
-            "ref" in data1 and data1["ref"].startswith("AH-") and
-            "ref" in data2 and data2["ref"].startswith("AH-") and
-            "reservation" in data1 and "id" in data1["reservation"] and
-            "reservation" in data2 and "id" in data2["reservation"]
-        )
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
         
-        if passed:
-            reservation_ids.append(data1["reservation"]["id"])
-            reservation_ids.append(data2["reservation"]["id"])
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
         
-        print_test(
-            "Create 2 public reservations",
-            passed,
-            f"Reservation 1: {data1.get('ref')}, Reservation 2: {data2.get('ref')}"
-        )
-        return passed, reservation_ids
-    except Exception as e:
-        print_test("Create 2 public reservations", False, f"Exception: {str(e)}")
-        return False, []
-
-def test_get_reservations_unauthorized():
-    """Test 4: GET /api/reservations without x-admin-key"""
-    try:
-        response = requests.get(f"{BASE_URL}/reservations", timeout=10)
-        data = response.json()
-        passed = (
-            response.status_code == 401 and
-            data.get("error") == "Unauthorized"
-        )
-        print_test(
-            "GET reservations without admin key",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("GET reservations without admin key", False, f"Exception: {str(e)}")
-        return False
-
-def test_get_reservations_authorized():
-    """Test 5: GET /api/reservations with x-admin-key"""
-    try:
-        headers = {"x-admin-key": ADMIN_KEY}
-        response = requests.get(f"{BASE_URL}/reservations", headers=headers, timeout=10)
+        if response.status_code != 200:
+            print(f"❌ TEST 2 FAILED - Expected 200, got {response.status_code}")
+            return False, None
+        
         data = response.json()
         
-        # Check response structure
-        has_stats = "stats" in data
-        stats_valid = False
-        if has_stats:
-            stats = data["stats"]
-            stats_valid = (
-                isinstance(stats.get("total"), int) and
-                isinstance(stats.get("today"), int) and
-                isinstance(stats.get("upcoming"), int) and
-                isinstance(stats.get("guests"), int)
-            )
+        # Verify response structure
+        if not data.get("ok"):
+            print("❌ TEST 2 FAILED - Missing 'ok' field")
+            return False, None
         
-        passed = (
-            response.status_code == 200 and
-            data.get("ok") == True and
-            "reservations" in data and
-            isinstance(data["reservations"], list) and
-            has_stats and
-            stats_valid
-        )
-        print_test(
-            "GET reservations with admin key (verify stats)",
-            passed,
-            f"Status: {response.status_code}, Reservations count: {len(data.get('reservations', []))}, Stats: {data.get('stats')}"
-        )
-        return passed, data.get("reservations", [])
-    except Exception as e:
-        print_test("GET reservations with admin key", False, f"Exception: {str(e)}")
-        return False, []
-
-def test_patch_reservation_valid(reservation_id):
-    """Test 6: PATCH /api/reservations/{id} with valid status"""
-    try:
-        headers = {"x-admin-key": ADMIN_KEY}
-        response = requests.patch(
-            f"{BASE_URL}/reservations/{reservation_id}",
-            headers=headers,
-            json={"status": "seated"},
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 200 and
-            data.get("ok") == True
-        )
-        print_test(
-            "PATCH reservation with valid status",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("PATCH reservation with valid status", False, f"Exception: {str(e)}")
-        return False
-
-def test_patch_reservation_invalid_status(reservation_id):
-    """Test 7: PATCH /api/reservations/{id} with invalid status"""
-    try:
-        headers = {"x-admin-key": ADMIN_KEY}
-        response = requests.patch(
-            f"{BASE_URL}/reservations/{reservation_id}",
-            headers=headers,
-            json={"status": "foo"},
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 400 and
-            "error" in data
-        )
-        print_test(
-            "PATCH reservation with invalid status",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("PATCH reservation with invalid status", False, f"Exception: {str(e)}")
-        return False
-
-def test_patch_reservation_not_found():
-    """Test 8: PATCH /api/reservations/nonexistent-id"""
-    try:
-        headers = {"x-admin-key": ADMIN_KEY}
-        response = requests.patch(
-            f"{BASE_URL}/reservations/nonexistent-id-12345",
-            headers=headers,
-            json={"status": "seated"},
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 404 and
-            "error" in data
-        )
-        print_test(
-            "PATCH nonexistent reservation",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("PATCH nonexistent reservation", False, f"Exception: {str(e)}")
-        return False
-
-def test_patch_reservation_unauthorized(reservation_id):
-    """Test 9: PATCH /api/reservations/{id} without admin key"""
-    try:
-        response = requests.patch(
-            f"{BASE_URL}/reservations/{reservation_id}",
-            json={"status": "seated"},
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 401 and
-            data.get("error") == "Unauthorized"
-        )
-        print_test(
-            "PATCH reservation without admin key",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("PATCH reservation without admin key", False, f"Exception: {str(e)}")
-        return False
-
-def test_delete_reservation_valid(reservation_id):
-    """Test 10: DELETE /api/reservations/{id} with admin key"""
-    try:
-        headers = {"x-admin-key": ADMIN_KEY}
-        response = requests.delete(
-            f"{BASE_URL}/reservations/{reservation_id}",
-            headers=headers,
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 200 and
-            data.get("ok") == True
-        )
-        print_test(
-            "DELETE reservation with admin key",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("DELETE reservation with admin key", False, f"Exception: {str(e)}")
-        return False
-
-def test_delete_reservation_unauthorized(reservation_id):
-    """Test 11: DELETE /api/reservations/{id} without admin key"""
-    try:
-        response = requests.delete(
-            f"{BASE_URL}/reservations/{reservation_id}",
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 401 and
-            data.get("error") == "Unauthorized"
-        )
-        print_test(
-            "DELETE reservation without admin key",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("DELETE reservation without admin key", False, f"Exception: {str(e)}")
-        return False
-
-def test_delete_reservation_not_found():
-    """Test 12: DELETE /api/reservations/nonexistent-id"""
-    try:
-        headers = {"x-admin-key": ADMIN_KEY}
-        response = requests.delete(
-            f"{BASE_URL}/reservations/nonexistent-id-99999",
-            headers=headers,
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 404 and
-            "error" in data
-        )
-        print_test(
-            "DELETE nonexistent reservation",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("DELETE nonexistent reservation", False, f"Exception: {str(e)}")
-        return False
-
-def test_create_reservation_validation():
-    """Test 13: POST /api/reservations with missing fields"""
-    try:
-        response = requests.post(
-            f"{BASE_URL}/reservations",
-            json={"name": "Test User"},  # Missing required fields
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 400 and
-            data.get("error") == "Missing required fields"
-        )
-        print_test(
-            "POST reservation with missing fields",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("POST reservation with missing fields", False, f"Exception: {str(e)}")
-        return False
-
-def test_admin_login_wrong_password_logs():
-    """Test 15: POST /api/admin/login with WRONG password logs attempt"""
-    try:
-        response = requests.post(
-            f"{BASE_URL}/admin/login",
-            json={"password": "wrong-password-test"},
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 401 and
-            data.get("error") == "Invalid password"
-        )
-        print_test(
-            "Admin login with WRONG password (should log attempt)",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("Admin login with WRONG password", False, f"Exception: {str(e)}")
-        return False
-
-def test_admin_login_correct_password_logs():
-    """Test 16: POST /api/admin/login with CORRECT password logs attempt"""
-    try:
-        response = requests.post(
-            f"{BASE_URL}/admin/login",
-            json={"password": ADMIN_KEY},
-            timeout=10
-        )
-        data = response.json()
-        passed = (
-            response.status_code == 200 and
-            data.get("ok") == True and
-            data.get("key") == ADMIN_KEY
-        )
-        print_test(
-            "Admin login with CORRECT password (should log attempt)",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("Admin login with CORRECT password", False, f"Exception: {str(e)}")
-        return False
-
-def test_get_admin_logins_unauthorized():
-    """Test 17: GET /api/admin/logins WITHOUT x-admin-key"""
-    try:
-        response = requests.get(f"{BASE_URL}/admin/logins", timeout=10)
-        data = response.json()
-        passed = (
-            response.status_code == 401 and
-            data.get("error") == "Unauthorized"
-        )
-        print_test(
-            "GET /api/admin/logins without x-admin-key",
-            passed,
-            f"Status: {response.status_code}, Response: {data}"
-        )
-        return passed
-    except Exception as e:
-        print_test("GET /api/admin/logins without x-admin-key", False, f"Exception: {str(e)}")
-        return False
-
-def test_get_admin_logins_authorized():
-    """Test 18: GET /api/admin/logins WITH x-admin-key"""
-    try:
-        headers = {"x-admin-key": ADMIN_KEY}
-        response = requests.get(f"{BASE_URL}/admin/logins", headers=headers, timeout=10)
-        data = response.json()
+        if not data.get("billNo"):
+            print("❌ TEST 2 FAILED - Missing 'billNo' field")
+            return False, None
         
-        # Check response structure
-        passed = (
-            response.status_code == 200 and
-            data.get("ok") == True and
-            "logins" in data and
-            isinstance(data["logins"], list) and
-            "stats" in data
-        )
+        if not data["billNo"].startswith("SC"):
+            print(f"❌ TEST 2 FAILED - billNo should start with 'SC', got {data['billNo']}")
+            return False, None
         
-        if passed and len(data["logins"]) > 0:
-            # Verify logins array structure
-            first_login = data["logins"][0]
-            logins_structure_valid = (
-                "id" in first_login and
-                "timestamp" in first_login and
-                "success" in first_login and
-                isinstance(first_login["success"], bool) and
-                "ip" in first_login and
-                isinstance(first_login["ip"], str) and
-                "userAgent" in first_login and
-                isinstance(first_login["userAgent"], str)
-            )
-            
-            # Verify stats structure
-            stats = data["stats"]
-            stats_valid = (
-                "total" in stats and isinstance(stats["total"], int) and stats["total"] >= 2 and
-                "success" in stats and isinstance(stats["success"], int) and stats["success"] >= 1 and
-                "failed" in stats and isinstance(stats["failed"], int) and stats["failed"] >= 1 and
-                "last" in stats
-            )
-            
-            # Verify logins are sorted by timestamp descending (most recent first)
-            timestamps_sorted = True
-            if len(data["logins"]) > 1:
-                for i in range(len(data["logins"]) - 1):
-                    if data["logins"][i]["timestamp"] < data["logins"][i + 1]["timestamp"]:
-                        timestamps_sorted = False
-                        break
-            
-            passed = passed and logins_structure_valid and stats_valid and timestamps_sorted
-            
-            print_test(
-                "GET /api/admin/logins with x-admin-key (verify structure & stats)",
-                passed,
-                f"Status: {response.status_code}, Logins count: {len(data['logins'])}, Stats: {stats}, Timestamps sorted: {timestamps_sorted}"
-            )
+        bill = data.get("bill")
+        if not bill:
+            print("❌ TEST 2 FAILED - Missing 'bill' object")
+            return False, None
+        
+        # Verify calculations
+        expected_subtotal = 349 * 2 + 280 + 540  # 1518
+        expected_gst = round(1518 * 0.18 * 100) / 100  # 273.24
+        expected_cgst = 136.62
+        expected_sgst = 136.62
+        expected_total = 1791.24
+        
+        print(f"\nCalculation Verification:")
+        print(f"Subtotal: {bill.get('subtotal')} (expected: {expected_subtotal})")
+        print(f"GST: {bill.get('gst')} (expected: {expected_gst})")
+        print(f"CGST: {bill.get('cgst')} (expected: {expected_cgst})")
+        print(f"SGST: {bill.get('sgst')} (expected: {expected_sgst})")
+        print(f"Total: {bill.get('total')} (expected: {expected_total})")
+        
+        if bill.get("subtotal") != expected_subtotal:
+            print(f"❌ TEST 2 FAILED - Subtotal mismatch")
+            return False, None
+        
+        if bill.get("gst") != expected_gst:
+            print(f"❌ TEST 2 FAILED - GST mismatch")
+            return False, None
+        
+        # Allow small rounding differences for CGST/SGST
+        cgst = bill.get("cgst", 0)
+        sgst = bill.get("sgst", 0)
+        
+        if abs(cgst - expected_cgst) > 0.01:
+            print(f"❌ TEST 2 FAILED - CGST mismatch")
+            return False, None
+        
+        if abs(sgst - expected_sgst) > 0.01:
+            print(f"❌ TEST 2 FAILED - SGST mismatch")
+            return False, None
+        
+        # Verify CGST + SGST = GST
+        if abs((cgst + sgst) - expected_gst) > 0.01:
+            print(f"❌ TEST 2 FAILED - CGST + SGST does not equal GST")
+            return False, None
+        
+        if bill.get("total") != expected_total:
+            print(f"❌ TEST 2 FAILED - Total mismatch")
+            return False, None
+        
+        # Verify items array
+        items = bill.get("items", [])
+        if len(items) != 3:
+            print(f"❌ TEST 2 FAILED - Expected 3 items, got {len(items)}")
+            return False, None
+        
+        # Verify each item has required fields
+        for item in items:
+            if not all(k in item for k in ["name", "price", "qty", "lineTotal"]):
+                print(f"❌ TEST 2 FAILED - Item missing required fields: {item}")
+                return False, None
+        
+        # Verify customer data
+        customer = bill.get("customer", {})
+        if customer.get("name") != "Aman Verma":
+            print(f"❌ TEST 2 FAILED - Customer name mismatch")
+            return False, None
+        
+        if customer.get("phone") != "+91 99999 11111":
+            print(f"❌ TEST 2 FAILED - Customer phone mismatch")
+            return False, None
+        
+        if customer.get("email") != "aman@test.com":
+            print(f"❌ TEST 2 FAILED - Customer email mismatch")
+            return False, None
+        
+        if customer.get("table") != "T-7":
+            print(f"❌ TEST 2 FAILED - Customer table mismatch")
+            return False, None
+        
+        # Verify status and payment method
+        if bill.get("status") != "open":
+            print(f"❌ TEST 2 FAILED - Expected status 'open', got {bill.get('status')}")
+            return False, None
+        
+        if bill.get("paymentMethod") != "card":
+            print(f"❌ TEST 2 FAILED - Expected paymentMethod 'card', got {bill.get('paymentMethod')}")
+            return False, None
+        
+        # Capture bill ID for later tests
+        bill_id = bill.get("id")
+        if not bill_id:
+            print("❌ TEST 2 FAILED - Missing bill.id")
+            return False, None
+        
+        print(f"\n✅ TEST 2 PASSED - Bill created successfully")
+        print(f"Bill ID: {bill_id}")
+        print(f"Bill No: {data['billNo']}")
+        
+        return True, bill_id
+        
+    except Exception as e:
+        print(f"❌ TEST 2 FAILED - Exception: {str(e)}")
+        return False, None
+
+
+def test_3_post_bills_empty_items():
+    """Test 3: POST /api/bills with empty items array → 400"""
+    print("\n" + "="*80)
+    print("TEST 3: POST /api/bills with empty items array → 400")
+    print("="*80)
+    
+    try:
+        url = f"{BASE_URL}/bills"
+        headers = {"x-admin-key": ADMIN_KEY}
+        payload = {
+            "customer": {
+                "name": "Test User",
+                "phone": "+91 88888 88888"
+            },
+            "items": [],
+            "paymentMethod": "cash"
+        }
+        
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 400:
+            print("✅ TEST 3 PASSED - Returns 400 for empty items array")
+            return True
         else:
-            print_test(
-                "GET /api/admin/logins with x-admin-key",
-                passed,
-                f"Status: {response.status_code}, Response: {data}"
-            )
-        
-        return passed, data.get("logins", [])
+            print(f"❌ TEST 3 FAILED - Expected 400, got {response.status_code}")
+            return False
+            
     except Exception as e:
-        print_test("GET /api/admin/logins with x-admin-key", False, f"Exception: {str(e)}")
-        return False, []
-
-def test_verify_successful_login_logged(logins):
-    """Test 19: Verify most recent successful login is from step 2"""
-    try:
-        # Find the most recent successful login
-        successful_logins = [l for l in logins if l.get("success") == True]
-        
-        passed = len(successful_logins) >= 1
-        
-        if passed:
-            most_recent_success = successful_logins[0]
-            print_test(
-                "Verify most recent successful login exists",
-                passed,
-                f"Found {len(successful_logins)} successful login(s), most recent: {most_recent_success.get('timestamp')}"
-            )
-        else:
-            print_test(
-                "Verify most recent successful login exists",
-                passed,
-                "No successful logins found"
-            )
-        
-        return passed
-    except Exception as e:
-        print_test("Verify most recent successful login", False, f"Exception: {str(e)}")
+        print(f"❌ TEST 3 FAILED - Exception: {str(e)}")
         return False
 
-def test_get_admin_logins_no_side_effect():
-    """Test 20: Verify GET /api/admin/logins does NOT create admin_logins entry"""
+
+def test_4_post_bills_missing_customer_name():
+    """Test 4: POST /api/bills with missing customer.name → 400"""
+    print("\n" + "="*80)
+    print("TEST 4: POST /api/bills with missing customer.name → 400")
+    print("="*80)
+    
     try:
+        url = f"{BASE_URL}/bills"
+        headers = {"x-admin-key": ADMIN_KEY}
+        payload = {
+            "customer": {
+                "phone": "+91 88888 88888"
+            },
+            "items": [{"id": 1, "qty": 1}],
+            "paymentMethod": "cash"
+        }
+        
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 400:
+            print("✅ TEST 4 PASSED - Returns 400 for missing customer.name")
+            return True
+        else:
+            print(f"❌ TEST 4 FAILED - Expected 400, got {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ TEST 4 FAILED - Exception: {str(e)}")
+        return False
+
+
+def test_5_post_bills_unknown_item_id():
+    """Test 5: POST /api/bills with item id that doesn't exist → 400"""
+    print("\n" + "="*80)
+    print("TEST 5: POST /api/bills with unknown item id 999 → 400")
+    print("="*80)
+    
+    try:
+        url = f"{BASE_URL}/bills"
+        headers = {"x-admin-key": ADMIN_KEY}
+        payload = {
+            "customer": {
+                "name": "Test User",
+                "phone": "+91 88888 88888"
+            },
+            "items": [{"id": 999, "qty": 1}],
+            "paymentMethod": "cash"
+        }
+        
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 400:
+            data = response.json()
+            error_msg = data.get("error", "")
+            if "Unknown item id 999" in error_msg:
+                print("✅ TEST 5 PASSED - Returns 400 with 'Unknown item id 999'")
+                return True
+            else:
+                print(f"❌ TEST 5 FAILED - Expected error message 'Unknown item id 999', got '{error_msg}'")
+                return False
+        else:
+            print(f"❌ TEST 5 FAILED - Expected 400, got {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ TEST 5 FAILED - Exception: {str(e)}")
+        return False
+
+
+def test_6_get_bills_without_admin_key():
+    """Test 6: GET /api/bills WITHOUT x-admin-key → 401"""
+    print("\n" + "="*80)
+    print("TEST 6: GET /api/bills WITHOUT x-admin-key → 401")
+    print("="*80)
+    
+    try:
+        url = f"{BASE_URL}/bills"
+        response = requests.get(url, timeout=10)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 401:
+            print("✅ TEST 6 PASSED - Returns 401 without admin key")
+            return True
+        else:
+            print(f"❌ TEST 6 FAILED - Expected 401, got {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ TEST 6 FAILED - Exception: {str(e)}")
+        return False
+
+
+def test_7_get_bills_with_admin_key(bill_id):
+    """Test 7: GET /api/bills WITH x-admin-key → 200 with bills and stats"""
+    print("\n" + "="*80)
+    print("TEST 7: GET /api/bills WITH x-admin-key → 200 with bills and stats")
+    print("="*80)
+    
+    try:
+        url = f"{BASE_URL}/bills"
+        headers = {"x-admin-key": ADMIN_KEY}
+        response = requests.get(url, headers=headers, timeout=10)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text[:500]}...")  # Print first 500 chars
+        
+        if response.status_code != 200:
+            print(f"❌ TEST 7 FAILED - Expected 200, got {response.status_code}")
+            return False
+        
+        data = response.json()
+        
+        if not data.get("ok"):
+            print("❌ TEST 7 FAILED - Missing 'ok' field")
+            return False
+        
+        bills = data.get("bills")
+        if not isinstance(bills, list):
+            print("❌ TEST 7 FAILED - 'bills' should be an array")
+            return False
+        
+        stats = data.get("stats")
+        if not isinstance(stats, dict):
+            print("❌ TEST 7 FAILED - 'stats' should be an object")
+            return False
+        
+        # Verify stats fields are numeric
+        required_stats = ["total", "today", "revenueToday", "revenueAll"]
+        for field in required_stats:
+            if field not in stats:
+                print(f"❌ TEST 7 FAILED - Missing stats.{field}")
+                return False
+            if not isinstance(stats[field], (int, float)):
+                print(f"❌ TEST 7 FAILED - stats.{field} should be numeric, got {type(stats[field])}")
+                return False
+        
+        print(f"\nStats: {stats}")
+        
+        # Verify the bill from test 2 is present
+        if bill_id:
+            found = False
+            for bill in bills:
+                if bill.get("id") == bill_id:
+                    found = True
+                    print(f"\n✅ Found bill from test 2: {bill_id}")
+                    break
+            
+            if not found:
+                print(f"❌ TEST 7 FAILED - Bill from test 2 not found in list")
+                return False
+        
+        print(f"\n✅ TEST 7 PASSED - GET /api/bills returns bills array and stats")
+        return True
+        
+    except Exception as e:
+        print(f"❌ TEST 7 FAILED - Exception: {str(e)}")
+        return False
+
+
+def test_8_patch_bill_status_paid(bill_id):
+    """Test 8: PATCH /api/bills/{id} with status: 'paid' → 200"""
+    print("\n" + "="*80)
+    print("TEST 8: PATCH /api/bills/{id} with status: 'paid' → 200")
+    print("="*80)
+    
+    if not bill_id:
+        print("❌ TEST 8 SKIPPED - No bill_id from test 2")
+        return False
+    
+    try:
+        url = f"{BASE_URL}/bills/{bill_id}"
+        headers = {"x-admin-key": ADMIN_KEY}
+        payload = {"status": "paid"}
+        
+        response = requests.patch(url, json=payload, headers=headers, timeout=10)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code != 200:
+            print(f"❌ TEST 8 FAILED - Expected 200, got {response.status_code}")
+            return False
+        
+        # Verify the status was updated by fetching the bill
+        get_url = f"{BASE_URL}/bills"
+        get_response = requests.get(get_url, headers=headers, timeout=10)
+        
+        if get_response.status_code == 200:
+            data = get_response.json()
+            bills = data.get("bills", [])
+            
+            for bill in bills:
+                if bill.get("id") == bill_id:
+                    if bill.get("status") == "paid":
+                        print(f"✅ TEST 8 PASSED - Bill status updated to 'paid'")
+                        return True
+                    else:
+                        print(f"❌ TEST 8 FAILED - Status not updated, got {bill.get('status')}")
+                        return False
+            
+            print(f"❌ TEST 8 FAILED - Bill not found in GET response")
+            return False
+        else:
+            print(f"❌ TEST 8 FAILED - Could not verify status update")
+            return False
+            
+    except Exception as e:
+        print(f"❌ TEST 8 FAILED - Exception: {str(e)}")
+        return False
+
+
+def test_9_patch_bill_invalid_status(bill_id):
+    """Test 9: PATCH /api/bills/{id} with invalid status → 400"""
+    print("\n" + "="*80)
+    print("TEST 9: PATCH /api/bills/{id} with invalid status 'foo' → 400")
+    print("="*80)
+    
+    if not bill_id:
+        print("❌ TEST 9 SKIPPED - No bill_id from test 2")
+        return False
+    
+    try:
+        url = f"{BASE_URL}/bills/{bill_id}"
+        headers = {"x-admin-key": ADMIN_KEY}
+        payload = {"status": "foo"}
+        
+        response = requests.patch(url, json=payload, headers=headers, timeout=10)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 400:
+            print("✅ TEST 9 PASSED - Returns 400 for invalid status")
+            return True
+        else:
+            print(f"❌ TEST 9 FAILED - Expected 400, got {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ TEST 9 FAILED - Exception: {str(e)}")
+        return False
+
+
+def test_10_patch_bill_nonexistent():
+    """Test 10: PATCH /api/bills/nonexistent → 404"""
+    print("\n" + "="*80)
+    print("TEST 10: PATCH /api/bills/nonexistent → 404")
+    print("="*80)
+    
+    try:
+        url = f"{BASE_URL}/bills/nonexistent-id-12345"
+        headers = {"x-admin-key": ADMIN_KEY}
+        payload = {"status": "paid"}
+        
+        response = requests.patch(url, json=payload, headers=headers, timeout=10)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 404:
+            print("✅ TEST 10 PASSED - Returns 404 for nonexistent bill")
+            return True
+        else:
+            print(f"❌ TEST 10 FAILED - Expected 404, got {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ TEST 10 FAILED - Exception: {str(e)}")
+        return False
+
+
+def test_11_delete_bill(bill_id):
+    """Test 11: DELETE /api/bills/{id} → 200, then verify it's gone"""
+    print("\n" + "="*80)
+    print("TEST 11: DELETE /api/bills/{id} → 200")
+    print("="*80)
+    
+    if not bill_id:
+        print("❌ TEST 11 SKIPPED - No bill_id from test 2")
+        return False
+    
+    try:
+        url = f"{BASE_URL}/bills/{bill_id}"
         headers = {"x-admin-key": ADMIN_KEY}
         
-        # Get current count
-        response1 = requests.get(f"{BASE_URL}/admin/logins", headers=headers, timeout=10)
-        data1 = response1.json()
-        count1 = data1.get("stats", {}).get("total", 0)
+        response = requests.delete(url, headers=headers, timeout=10)
         
-        # Call GET again
-        response2 = requests.get(f"{BASE_URL}/admin/logins", headers=headers, timeout=10)
-        data2 = response2.json()
-        count2 = data2.get("stats", {}).get("total", 0)
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
         
-        # Count should remain the same
-        passed = (count1 == count2)
+        if response.status_code != 200:
+            print(f"❌ TEST 11 FAILED - Expected 200, got {response.status_code}")
+            return False
         
-        print_test(
-            "Verify GET /api/admin/logins does NOT create admin_logins entry",
-            passed,
-            f"Count before: {count1}, Count after: {count2}"
-        )
+        # Verify the bill is no longer in the list
+        get_url = f"{BASE_URL}/bills"
+        get_response = requests.get(get_url, headers=headers, timeout=10)
         
-        return passed
+        if get_response.status_code == 200:
+            data = get_response.json()
+            bills = data.get("bills", [])
+            
+            for bill in bills:
+                if bill.get("id") == bill_id:
+                    print(f"❌ TEST 11 FAILED - Bill still exists after deletion")
+                    return False
+            
+            print(f"✅ TEST 11 PASSED - Bill deleted successfully and no longer in list")
+            return True
+        else:
+            print(f"❌ TEST 11 FAILED - Could not verify deletion")
+            return False
+            
     except Exception as e:
-        print_test("Verify GET /api/admin/logins no side effect", False, f"Exception: {str(e)}")
+        print(f"❌ TEST 11 FAILED - Exception: {str(e)}")
         return False
+
+
+def test_12_delete_bill_without_admin_key():
+    """Test 12: DELETE /api/bills/{id} without admin key → 401"""
+    print("\n" + "="*80)
+    print("TEST 12: DELETE /api/bills/{id} without admin key → 401")
+    print("="*80)
+    
+    try:
+        # Create a bill first to have a valid ID
+        url = f"{BASE_URL}/bills"
+        headers = {"x-admin-key": ADMIN_KEY}
+        payload = {
+            "customer": {
+                "name": "Delete Test",
+                "phone": "+91 77777 77777"
+            },
+            "items": [{"id": 1, "qty": 1}],
+            "paymentMethod": "cash"
+        }
+        
+        create_response = requests.post(url, json=payload, headers=headers, timeout=10)
+        
+        if create_response.status_code != 200:
+            print(f"❌ TEST 12 FAILED - Could not create test bill")
+            return False
+        
+        bill_id = create_response.json().get("bill", {}).get("id")
+        
+        if not bill_id:
+            print(f"❌ TEST 12 FAILED - Could not get bill ID")
+            return False
+        
+        # Try to delete without admin key
+        delete_url = f"{BASE_URL}/bills/{bill_id}"
+        delete_response = requests.delete(delete_url, timeout=10)
+        
+        print(f"Status Code: {delete_response.status_code}")
+        print(f"Response: {delete_response.text}")
+        
+        if delete_response.status_code == 401:
+            print("✅ TEST 12 PASSED - Returns 401 when deleting without admin key")
+            
+            # Clean up: delete the test bill with admin key
+            requests.delete(delete_url, headers=headers, timeout=10)
+            
+            return True
+        else:
+            print(f"❌ TEST 12 FAILED - Expected 401, got {delete_response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ TEST 12 FAILED - Exception: {str(e)}")
+        return False
+
 
 def main():
-    print("=" * 80)
-    print("SUKOON CAFE API - BACKEND TEST SUITE")
-    print("Testing Admin Auth + Reservations CRUD + Admin Login Activity Logging")
-    print("=" * 80)
+    """Run all billing endpoint tests"""
+    print("\n" + "="*80)
+    print("SUKOON CAFE BILLING API TESTS")
+    print("="*80)
+    print(f"Base URL: {BASE_URL}")
+    print(f"Admin Key: {ADMIN_KEY}")
     
     results = []
+    bill_id = None
     
-    # Test 14: Health check
-    results.append(test_health_check())
+    # Test 1: POST without admin key
+    results.append(("Test 1: POST /api/bills without admin key", test_1_post_bills_without_admin_key()))
     
-    # Test 1: Admin login success
-    results.append(test_admin_login_success())
+    # Test 2: POST with admin key and valid data
+    test_2_result, bill_id = test_2_post_bills_with_admin_key()
+    results.append(("Test 2: POST /api/bills with admin key", test_2_result))
     
-    # Test 2: Admin login failure
-    results.append(test_admin_login_failure())
+    # Test 3: POST with empty items
+    results.append(("Test 3: POST /api/bills with empty items", test_3_post_bills_empty_items()))
     
-    # Test 3: Create 2 reservations (public)
-    create_passed, reservation_ids = test_create_reservations()
-    results.append(create_passed)
+    # Test 4: POST with missing customer name
+    results.append(("Test 4: POST /api/bills missing customer.name", test_4_post_bills_missing_customer_name()))
     
-    # Test 4: GET reservations unauthorized
-    results.append(test_get_reservations_unauthorized())
+    # Test 5: POST with unknown item ID
+    results.append(("Test 5: POST /api/bills with unknown item id", test_5_post_bills_unknown_item_id()))
     
-    # Test 5: GET reservations authorized with stats
-    get_passed, reservations = test_get_reservations_authorized()
-    results.append(get_passed)
+    # Test 6: GET without admin key
+    results.append(("Test 6: GET /api/bills without admin key", test_6_get_bills_without_admin_key()))
     
-    # Get a reservation ID for further tests
-    test_id = None
-    if reservation_ids:
-        test_id = reservation_ids[0]
-    elif reservations:
-        test_id = reservations[0].get("id")
+    # Test 7: GET with admin key
+    results.append(("Test 7: GET /api/bills with admin key", test_7_get_bills_with_admin_key(bill_id)))
     
-    if test_id:
-        # Test 9: PATCH unauthorized (test before authorized to keep reservation intact)
-        results.append(test_patch_reservation_unauthorized(test_id))
-        
-        # Test 6: PATCH with valid status
-        results.append(test_patch_reservation_valid(test_id))
-        
-        # Test 7: PATCH with invalid status
-        results.append(test_patch_reservation_invalid_status(test_id))
-        
-        # Test 11: DELETE unauthorized
-        results.append(test_delete_reservation_unauthorized(test_id))
-        
-        # Test 10: DELETE with admin key
-        results.append(test_delete_reservation_valid(test_id))
-    else:
-        print("\n⚠️  WARNING: No reservation ID available for PATCH/DELETE tests")
-        results.extend([False, False, False, False, False])
+    # Test 8: PATCH status to paid
+    results.append(("Test 8: PATCH /api/bills/{id} status to paid", test_8_patch_bill_status_paid(bill_id)))
     
-    # Test 8: PATCH nonexistent
-    results.append(test_patch_reservation_not_found())
+    # Test 9: PATCH with invalid status
+    results.append(("Test 9: PATCH /api/bills/{id} invalid status", test_9_patch_bill_invalid_status(bill_id)))
     
-    # Test 12: DELETE nonexistent
-    results.append(test_delete_reservation_not_found())
+    # Test 10: PATCH nonexistent bill
+    results.append(("Test 10: PATCH /api/bills/nonexistent", test_10_patch_bill_nonexistent()))
     
-    # Test 13: Validation
-    results.append(test_create_reservation_validation())
+    # Test 11: DELETE bill
+    results.append(("Test 11: DELETE /api/bills/{id}", test_11_delete_bill(bill_id)))
     
-    # NEW TESTS FOR ADMIN LOGIN ACTIVITY LOGGING
-    print("\n" + "=" * 80)
-    print("ADMIN LOGIN ACTIVITY LOGGING TESTS")
-    print("=" * 80)
-    
-    # Test 15: Admin login with WRONG password (should log)
-    results.append(test_admin_login_wrong_password_logs())
-    
-    # Test 16: Admin login with CORRECT password (should log)
-    results.append(test_admin_login_correct_password_logs())
-    
-    # Test 17: GET /api/admin/logins without x-admin-key
-    results.append(test_get_admin_logins_unauthorized())
-    
-    # Test 18: GET /api/admin/logins with x-admin-key
-    get_logins_passed, logins = test_get_admin_logins_authorized()
-    results.append(get_logins_passed)
-    
-    # Test 19: Verify most recent successful login
-    if logins:
-        results.append(test_verify_successful_login_logged(logins))
-    else:
-        print("\n⚠️  WARNING: No logins data available for verification")
-        results.append(False)
-    
-    # Test 20: Verify GET /api/admin/logins does NOT create admin_logins entry
-    results.append(test_get_admin_logins_no_side_effect())
+    # Test 12: DELETE without admin key
+    results.append(("Test 12: DELETE /api/bills without admin key", test_12_delete_bill_without_admin_key()))
     
     # Summary
-    print("\n" + "=" * 80)
+    print("\n" + "="*80)
     print("TEST SUMMARY")
-    print("=" * 80)
-    passed = sum(results)
-    total = len(results)
-    print(f"Passed: {passed}/{total}")
-    print(f"Failed: {total - passed}/{total}")
+    print("="*80)
     
-    if passed == total:
-        print("\n🎉 ALL TESTS PASSED!")
-        return 0
-    else:
-        print(f"\n⚠️  {total - passed} TEST(S) FAILED")
-        return 1
+    passed = 0
+    failed = 0
+    
+    for test_name, result in results:
+        status = "✅ PASSED" if result else "❌ FAILED"
+        print(f"{status} - {test_name}")
+        if result:
+            passed += 1
+        else:
+            failed += 1
+    
+    print("\n" + "="*80)
+    print(f"Total: {len(results)} tests")
+    print(f"Passed: {passed}")
+    print(f"Failed: {failed}")
+    print("="*80)
+    
+    return failed == 0
+
 
 if __name__ == "__main__":
-    exit(main())
+    success = main()
+    sys.exit(0 if success else 1)
