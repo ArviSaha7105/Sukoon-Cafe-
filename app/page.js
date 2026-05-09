@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ChevronDown, MapPin, Clock, Star } from 'lucide-react';
 import data from '@/lib/cafe-data.json';
 import Reveal from '@/components/Reveal';
+import OrderOnline from '@/components/OrderOnline';
 
 const HERO_IMG = 'https://images.unsplash.com/photo-1655933143646-7893735562ed?crop=entropy&cs=srgb&fm=jpg&q=85&w=2200';
 
@@ -135,6 +136,9 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {/* ORDER ONLINE */}
+      <OrderOnline />
     </div>
   );
 }

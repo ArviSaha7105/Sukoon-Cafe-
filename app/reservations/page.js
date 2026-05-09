@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, X, Calendar, Users, Clock, MessageSquare, User, Mail, Phone } from 'lucide-react';
 import Reveal from '@/components/Reveal';
+import OrderOnline from '@/components/OrderOnline';
 import { toast } from 'sonner';
 
 const timeSlots = ['08:00 AM','09:30 AM','11:00 AM','12:30 PM','02:00 PM','04:00 PM','06:00 PM','07:30 PM','09:00 PM','10:30 PM'];
@@ -71,6 +72,9 @@ export default function ReservationsPage() {
               <div className="mt-6 border border-gold/30 p-6">
                 <div className="section-eyebrow mb-2">Private Dining</div>
                 <p className="text-ivory/70 text-sm leading-relaxed">For parties of 8 or more, our copper-bar mezzanine can be reserved exclusively. Please mention this in your special requests.</p>
+              </div>
+              <div className="mt-6">
+                <OrderOnline compact />
               </div>
             </div>
 

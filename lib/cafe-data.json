@@ -6,6 +6,8 @@
   "phone": "+91 98300 12345",
   "whatsapp": "919830012345",
   "email": "concierge@sukooncafe.in",
+  "swiggyUrl": "https://www.swiggy.com/restaurants/sukoon-cafe-north-dumdum",
+  "zomatoUrl": "https://www.zomato.com/kolkata/sukoon-cafe-north-dum-dum",
   "hours": "Tue – Sun · 8:00 AM – 11:00 PM (Closed Mondays)",
   "coordinates": { "lat": 22.6505, "lng": 88.4131 },
   "featured": [1, 4, 7],
