@@ -4,7 +4,7 @@ import Reveal from '@/components/Reveal';
 import { MapPin, Phone, Mail, Clock, MessageCircle } from 'lucide-react';
 
 export default function ContactPage() {
-  const waMsg = encodeURIComponent("Hello, I'd like to learn more about The Artisanal Hearth.");
+  const waMsg = encodeURIComponent("Hello, I'd like to learn more about Sukoon Cafe.");
   return (
     <div className="pt-32 pb-20 px-6">
       <div className="max-w-7xl mx-auto">

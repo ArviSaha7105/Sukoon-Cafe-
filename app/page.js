@@ -15,7 +15,7 @@ export default function Home() {
       {/* HERO */}
       <section className="relative h-[100vh] w-full overflow-hidden flex items-center justify-center">
         <div className="absolute inset-0">
-          <img src={HERO_IMG} alt="The Artisanal Hearth" className="w-full h-full object-cover scale-110 blur-[2px] brightness-[0.45]" />
+          <img src={HERO_IMG} alt="Sukoon Cafe" className="w-full h-full object-cover scale-110 blur-[2px] brightness-[0.45]" />
           <div className="absolute inset-0 bg-gradient-to-b from-midnight via-midnight/70 to-midnight" />
           <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, rgba(212,175,55,0.07) 0%, rgba(18,18,18,0) 45%, rgba(18,18,18,0.6) 100%)' }} />
         </div>
@@ -25,9 +25,10 @@ export default function Home() {
           transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-10 text-center px-6 max-w-4xl"
         >
-          <div className="section-eyebrow mb-5">Est. 2017 · North Dumdum, Kolkata</div>
-          <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl leading-[1.05] mb-6" style={{ color: '#FDFCF0' }}>
-            The <span className="italic" style={{ color: '#D4AF37' }}>Artisanal</span><br />Hearth
+          <div className="section-eyebrow mb-5">Welcome to · Est. 2017 · North Dumdum, Kolkata</div>
+          <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl leading-[0.95] mb-6" style={{ color: '#FDFCF0' }}>
+            <span className="italic block" style={{ color: '#D4AF37' }}>Sukoon</span>
+            <span className="block">Cafe</span>
           </h1>
           <span className="gold-divider" />
           <p className="mt-6 text-ivory/80 text-base md:text-lg max-w-xl mx-auto leading-relaxed">
@@ -102,7 +103,7 @@ export default function Home() {
           <Reveal>
             <div className="text-center mb-14">
               <div className="section-eyebrow mb-4">Atmosphere</div>
-              <h2 className="font-serif text-4xl md:text-5xl text-ivory">An Evening at <span className="italic text-gold">the Hearth</span></h2>
+              <h2 className="font-serif text-4xl md:text-5xl text-ivory">An Evening at <span className="italic text-gold">Sukoon</span></h2>
               <span className="gold-divider mt-6" />
             </div>
           </Reveal>

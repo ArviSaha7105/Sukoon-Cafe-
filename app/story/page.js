@@ -13,7 +13,7 @@ export default function StoryPage() {
           <h1 className="font-serif text-5xl md:text-7xl text-ivory leading-tight">A Bungalow, A <span className="italic text-gold">Bean</span>, <br />and a City That Slows Down</h1>
           <span className="gold-divider mt-6" />
           <p className="mt-6 text-ivory/70 max-w-2xl mx-auto leading-relaxed">
-            North Dumdum has always been Kolkata's quieter conversation — long verandahs, jasmine lanes and the easy hum of a city that remembers everything. The Artisanal Hearth is our love letter to it.
+            North Dumdum has always been Kolkata's quieter conversation — long verandahs, jasmine lanes and the easy hum of a city that remembers everything. Sukoon Cafe is our love letter to it.
           </p>
         </Reveal>
       </section>

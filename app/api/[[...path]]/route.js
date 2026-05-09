@@ -23,7 +23,7 @@ async function handler(request, { params }) {
 
   try {
     if (path === '' || path === undefined) {
-      return NextResponse.json({ ok: true, app: 'The Artisanal Hearth', version: '1.0' });
+      return NextResponse.json({ ok: true, app: 'Sukoon Cafe', version: '1.0' });
     }
 
     if (path === 'reservations' && method === 'POST') {

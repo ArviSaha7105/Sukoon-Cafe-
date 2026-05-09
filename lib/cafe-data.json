@@ -1,11 +1,11 @@
 {
-  "cafeName": "The Artisanal Hearth",
-  "tagline": "A Sanctuary of Flavor in North Dumdum",
+  "cafeName": "Sukoon Cafe",
+  "tagline": "Where North Dumdum Slows Down \u2014 A Sanctuary of Flavor",
   "location": "North Dumdum, Kolkata",
   "address": "42 Jessore Road, North Dumdum, Kolkata, West Bengal 700074",
   "phone": "+91 98300 12345",
   "whatsapp": "919830012345",
-  "email": "concierge@artisanalhearth.in",
+  "email": "concierge@sukooncafe.in",
   "hours": "Tue – Sun · 8:00 AM – 11:00 PM (Closed Mondays)",
   "coordinates": { "lat": 22.6505, "lng": 88.4131 },
   "featured": [1, 4, 7],
@@ -27,7 +27,7 @@
   ],
   "timeline": [
     { "year": "2014", "title": "A Whisper of an Idea", "text": "Founder Tania Roy returns to North Dumdum after a decade abroad, longing for a sanctuary where Kolkata's old-world warmth meets European craft." },
-    { "year": "2017", "title": "The First Hearth", "text": "A century-old colonial bungalow on Jessore Road is restored — Burma teak floors, brass fittings and a single copper espresso bar." },
+    { "year": "2017", "title": "The First Pour", "text": "A century-old colonial bungalow on Jessore Road is restored — Burma teak floors, brass fittings and a single copper espresso bar." },
     { "year": "2020", "title": "The Roastery", "text": "Direct-trade partnerships are forged with single-estate growers across Chikmagalur, Araku and Coorg." },
     { "year": "2024", "title": "A Modern Ritual", "text": "Recognised by Conde Nast Traveller India among the 'Top 25 Cafés to Watch'. Yet, every cup is still poured by hand." }
   ],

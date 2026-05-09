@@ -4,8 +4,8 @@ import Footer from '@/components/Footer';
 import { Toaster } from 'sonner';
 
 export const metadata = {
-  title: 'The Artisanal Hearth · Luxury Café in North Dumdum, Kolkata',
-  description: 'A sanctuary of single-estate coffee, hand-laminated pastry and gourmet mains, set in a restored colonial bungalow on Jessore Road, North Dumdum.',
+  title: 'Sukoon Cafe · Luxury Café in North Dumdum, Kolkata',
+  description: 'Sukoon — a sanctuary of single-estate coffee, hand-laminated pastry and gourmet mains, set in a restored colonial bungalow on Jessore Road, North Dumdum.',
 };
 
 export default function RootLayout({ children }) {

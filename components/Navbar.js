@@ -31,9 +31,9 @@ export default function Navbar() {
       <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled ? 'glass-nav py-3' : 'py-5 bg-transparent'}`}>
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-9 h-9 border border-gold flex items-center justify-center text-gold font-serif text-lg">A</div>
+            <div className="w-10 h-10 border border-gold flex items-center justify-center text-gold font-arabic text-base leading-none pt-0.5">سکون</div>
             <div className="leading-tight">
-              <div className="font-serif text-ivory text-lg tracking-wide">The Artisanal Hearth</div>
+              <div className="font-serif text-ivory text-lg tracking-wide">Sukoon <span className="italic text-gold">Cafe</span></div>
               <div className="text-[0.6rem] tracking-[0.3em] text-gold uppercase">North Dumdum · Kolkata</div>
             </div>
           </Link>
@@ -60,7 +60,7 @@ export default function Navbar() {
             className="fixed inset-0 z-[60] bg-midnight/98 backdrop-blur-xl flex flex-col"
           >
             <div className="flex items-center justify-between px-6 py-5 border-b border-gold/30">
-              <span className="font-serif text-gold text-xl">The Artisanal Hearth</span>
+              <span className="font-serif text-gold text-xl">Sukoon Cafe</span>
               <button onClick={() => setOpen(false)} className="text-gold" aria-label="Close"><X size={28} /></button>
             </div>
             <nav className="flex-1 flex flex-col items-center justify-center gap-8">
