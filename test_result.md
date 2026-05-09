@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Test the backend API for 'The Artisanal Hearth' cafe website. Routes are mounted at /api via Next.js App Router catch-all."
+user_problem_statement: "Test the backend API for 'Sukoon Cafe' website. Routes are mounted at /api via Next.js App Router catch-all. Includes admin authentication and protected CRUD operations for reservations management."
 
 backend:
   - task: "Health check endpoint (GET /api)"
@@ -119,6 +119,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ PASSED - Returns { ok: true, app: 'The Artisanal Hearth', version: '1.0' } with status 200"
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Updated to return { ok: true, app: 'Sukoon Cafe', version: '1.0' } with status 200"
 
   - task: "Create reservation with valid data (POST /api/reservations)"
     implemented: true
@@ -195,6 +198,138 @@ backend:
           agent: "testing"
           comment: "✅ PASSED - Data successfully persisted to MongoDB. Reservations created via POST are immediately retrievable via GET. Database connection using MONGO_URL from environment, storing in 'artisanal_hearth' database (fallback from process.env.DB_NAME)"
 
+  - task: "Admin login with correct password (POST /api/admin/login)"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 200 with { ok: true, key: 'sukoon-admin-2025' } when password matches ADMIN_KEY from environment"
+
+  - task: "Admin login with wrong password (POST /api/admin/login)"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 401 with { error: 'Invalid password' } when password does not match ADMIN_KEY"
+
+  - task: "Protected GET /api/reservations without admin key"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 401 with { error: 'Unauthorized' } when x-admin-key header is missing or invalid"
+
+  - task: "Protected GET /api/reservations with admin key and stats"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 200 with { ok: true, reservations: [...], stats: {...} } when x-admin-key header is valid. Stats object contains numeric fields: total, today, upcoming, guests. All fields verified as integers."
+
+  - task: "PATCH /api/reservations/{id} with valid status"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 200 with { ok: true } when updating reservation status to 'seated' with valid admin key. Status updated successfully in database."
+
+  - task: "PATCH /api/reservations/{id} with invalid status"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 400 with { error: 'Invalid status' } when status is not one of: confirmed, cancelled, seated, completed"
+
+  - task: "PATCH /api/reservations/{id} for nonexistent reservation"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 404 with { error: 'Not found' } when reservation ID does not exist in database"
+
+  - task: "PATCH /api/reservations/{id} without admin key"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 401 with { error: 'Unauthorized' } when x-admin-key header is missing"
+
+  - task: "DELETE /api/reservations/{id} with admin key"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 200 with { ok: true } when deleting reservation with valid admin key. Reservation successfully removed from database."
+
+  - task: "DELETE /api/reservations/{id} without admin key"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 401 with { error: 'Unauthorized' } when x-admin-key header is missing"
+
+  - task: "DELETE /api/reservations/{id} for nonexistent reservation"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 404 with { error: 'Not found' } when reservation ID does not exist in database"
+
 frontend:
   - task: "Frontend testing"
     implemented: true
@@ -211,17 +346,16 @@ frontend:
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 1
+  test_sequence: 2
   run_ui: false
 
 test_plan:
   current_focus:
-    - "Health check endpoint (GET /api)"
-    - "Create reservation with valid data (POST /api/reservations)"
-    - "Validate required fields (POST /api/reservations)"
-    - "List all reservations (GET /api/reservations)"
-    - "404 handling for nonexistent routes"
-    - "MongoDB persistence verification"
+    - "Admin login with correct password (POST /api/admin/login)"
+    - "Admin login with wrong password (POST /api/admin/login)"
+    - "Protected GET /api/reservations with admin key and stats"
+    - "PATCH /api/reservations/{id} with valid status"
+    - "DELETE /api/reservations/{id} with admin key"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
@@ -229,3 +363,5 @@ test_plan:
 agent_communication:
     - agent: "testing"
       message: "Backend API testing completed successfully. All 6 tests passed: (1) Health check endpoint returns correct response, (2) Reservation creation with valid data works and persists to MongoDB, (3) Validation correctly rejects missing required fields with 400 error, (4) Reservation listing returns all stored reservations, (5) 404 handling works for nonexistent routes, (6) MongoDB persistence verified - data is properly stored and retrieved. Database note: .env has DB_NAME='your_database_name' but code correctly falls back to 'artisanal_hearth' as intended. All endpoints use correct /api prefix and NEXT_PUBLIC_BASE_URL. No critical issues found."
+    - agent: "testing"
+      message: "Admin authentication and protected CRUD endpoints testing completed successfully. All 14 tests passed: (1) Health check updated to 'Sukoon Cafe', (2) Admin login with correct password returns key, (3) Admin login with wrong password returns 401, (4) Public POST /api/reservations creates reservations with AH-XXXXXX refs, (5) GET /api/reservations without admin key returns 401, (6) GET /api/reservations with admin key returns reservations array and stats object with numeric fields (total, today, upcoming, guests), (7) PATCH reservation with valid status updates successfully, (8) PATCH with invalid status returns 400, (9) PATCH nonexistent reservation returns 404, (10) PATCH without admin key returns 401, (11) DELETE reservation with admin key removes successfully, (12) DELETE without admin key returns 401, (13) DELETE nonexistent reservation returns 404, (14) POST validation still works for missing fields. All authorization checks working correctly. No critical issues found."

@@ -1,238 +1,472 @@
 #!/usr/bin/env python3
 """
-Backend API Tests for The Artisanal Hearth
-Tests all API endpoints mounted at /api via Next.js
+Backend API Test Suite for Sukoon Cafe
+Tests admin authentication and reservations CRUD endpoints
 """
 
 import requests
 import json
 from datetime import datetime, timedelta
 
-# Base URL from .env
+# Load base URL from environment
 BASE_URL = "https://dumdum-brew.preview.emergentagent.com/api"
+ADMIN_KEY = "sukoon-admin-2025"
+
+def print_test(name, passed, details=""):
+    status = "✅ PASSED" if passed else "❌ FAILED"
+    print(f"\n{status}: {name}")
+    if details:
+        print(f"  Details: {details}")
 
 def test_health_check():
-    """Test 1: GET /api - Health check endpoint"""
-    print("\n" + "="*60)
-    print("TEST 1: GET /api - Health Check")
-    print("="*60)
+    """Test 14: GET / health check"""
     try:
-        response = requests.get(BASE_URL, timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.json()}")
-        
-        assert response.status_code == 200, f"Expected 200, got {response.status_code}"
+        response = requests.get(f"{BASE_URL.replace('/api', '/api')}", timeout=10)
         data = response.json()
-        assert data.get('ok') == True, "Expected ok: true"
-        assert data.get('app') == "The Artisanal Hearth", f"Expected app name, got {data.get('app')}"
-        assert data.get('version') == "1.0", f"Expected version 1.0, got {data.get('version')}"
-        
-        print("✅ PASSED: Health check endpoint working correctly")
-        return True
+        passed = (
+            response.status_code == 200 and
+            data.get("ok") == True and
+            data.get("app") == "Sukoon Cafe" and
+            data.get("version") == "1.0"
+        )
+        print_test(
+            "Health check endpoint (GET /api)",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
     except Exception as e:
-        print(f"❌ FAILED: {str(e)}")
+        print_test("Health check endpoint", False, f"Exception: {str(e)}")
         return False
 
-def test_create_reservation_valid():
-    """Test 2: POST /api/reservations with valid data"""
-    print("\n" + "="*60)
-    print("TEST 2: POST /api/reservations - Valid Data")
-    print("="*60)
+def test_admin_login_success():
+    """Test 1: POST /api/admin/login with correct password"""
     try:
-        # Use realistic data
+        response = requests.post(
+            f"{BASE_URL}/admin/login",
+            json={"password": ADMIN_KEY},
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 200 and
+            data.get("ok") == True and
+            data.get("key") == ADMIN_KEY
+        )
+        print_test(
+            "Admin login with correct password",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("Admin login with correct password", False, f"Exception: {str(e)}")
+        return False
+
+def test_admin_login_failure():
+    """Test 2: POST /api/admin/login with wrong password"""
+    try:
+        response = requests.post(
+            f"{BASE_URL}/admin/login",
+            json={"password": "wrong-password"},
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 401 and
+            data.get("error") == "Invalid password"
+        )
+        print_test(
+            "Admin login with wrong password",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("Admin login with wrong password", False, f"Exception: {str(e)}")
+        return False
+
+def test_create_reservations():
+    """Test 3: POST /api/reservations (public) - create 2 reservations"""
+    reservation_ids = []
+    try:
+        # Create first reservation
         tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
-        payload = {
-            "name": "Sarah Mitchell",
-            "email": "sarah.mitchell@email.com",
-            "phone": "+1-555-0123",
+        reservation1 = {
+            "name": "Aisha Khan",
+            "email": "aisha.khan@example.com",
+            "phone": "+92-300-1234567",
             "guests": 4,
             "date": tomorrow,
             "time": "19:00",
-            "requests": "Window seat preferred, celebrating anniversary"
+            "requests": "Window seat preferred"
         }
+        response1 = requests.post(f"{BASE_URL}/reservations", json=reservation1, timeout=10)
+        data1 = response1.json()
         
-        print(f"Payload: {json.dumps(payload, indent=2)}")
-        response = requests.post(f"{BASE_URL}/reservations", json=payload, timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {json.dumps(response.json(), indent=2)}")
-        
-        assert response.status_code == 200, f"Expected 200, got {response.status_code}"
-        data = response.json()
-        assert data.get('ok') == True, "Expected ok: true"
-        assert 'ref' in data, "Expected ref field in response"
-        assert data['ref'].startswith('AH-'), f"Expected ref to start with AH-, got {data['ref']}"
-        assert 'reservation' in data, "Expected reservation object in response"
-        
-        reservation = data['reservation']
-        assert reservation['name'] == payload['name'], "Name mismatch"
-        assert reservation['email'] == payload['email'], "Email mismatch"
-        assert reservation['guests'] == payload['guests'], "Guests mismatch"
-        assert 'id' in reservation, "Expected UUID id in reservation"
-        assert 'createdAt' in reservation, "Expected createdAt timestamp"
-        
-        print("✅ PASSED: Valid reservation created successfully")
-        print(f"   Reference: {data['ref']}")
-        return True, data['ref']
-    except Exception as e:
-        print(f"❌ FAILED: {str(e)}")
-        return False, None
-
-def test_create_reservation_missing_fields():
-    """Test 3: POST /api/reservations with missing required fields"""
-    print("\n" + "="*60)
-    print("TEST 3: POST /api/reservations - Missing Fields")
-    print("="*60)
-    try:
-        # Missing 'name' field
-        payload = {
-            "email": "test@email.com",
-            "phone": "+1-555-0124",
+        # Create second reservation
+        day_after = (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")
+        reservation2 = {
+            "name": "Bilal Ahmed",
+            "email": "bilal.ahmed@example.com",
+            "phone": "+92-321-9876543",
             "guests": 2,
-            "date": "2024-12-25",
-            "time": "18:00"
+            "date": day_after,
+            "time": "20:30",
+            "requests": "Celebrating anniversary"
         }
+        response2 = requests.post(f"{BASE_URL}/reservations", json=reservation2, timeout=10)
+        data2 = response2.json()
         
-        print(f"Payload (missing 'name'): {json.dumps(payload, indent=2)}")
-        response = requests.post(f"{BASE_URL}/reservations", json=payload, timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.json()}")
+        passed = (
+            response1.status_code == 200 and
+            response2.status_code == 200 and
+            data1.get("ok") == True and
+            data2.get("ok") == True and
+            "ref" in data1 and data1["ref"].startswith("AH-") and
+            "ref" in data2 and data2["ref"].startswith("AH-") and
+            "reservation" in data1 and "id" in data1["reservation"] and
+            "reservation" in data2 and "id" in data2["reservation"]
+        )
         
-        assert response.status_code == 400, f"Expected 400, got {response.status_code}"
-        data = response.json()
-        assert 'error' in data, "Expected error message in response"
+        if passed:
+            reservation_ids.append(data1["reservation"]["id"])
+            reservation_ids.append(data2["reservation"]["id"])
         
-        print("✅ PASSED: Validation correctly rejects missing fields")
-        return True
+        print_test(
+            "Create 2 public reservations",
+            passed,
+            f"Reservation 1: {data1.get('ref')}, Reservation 2: {data2.get('ref')}"
+        )
+        return passed, reservation_ids
     except Exception as e:
-        print(f"❌ FAILED: {str(e)}")
-        return False
+        print_test("Create 2 public reservations", False, f"Exception: {str(e)}")
+        return False, []
 
-def test_get_reservations():
-    """Test 4: GET /api/reservations - List all reservations"""
-    print("\n" + "="*60)
-    print("TEST 4: GET /api/reservations - List Reservations")
-    print("="*60)
+def test_get_reservations_unauthorized():
+    """Test 4: GET /api/reservations without x-admin-key"""
     try:
         response = requests.get(f"{BASE_URL}/reservations", timeout=10)
-        print(f"Status Code: {response.status_code}")
         data = response.json()
-        print(f"Response: {json.dumps(data, indent=2)}")
-        
-        assert response.status_code == 200, f"Expected 200, got {response.status_code}"
-        assert data.get('ok') == True, "Expected ok: true"
-        assert 'reservations' in data, "Expected reservations array in response"
-        assert isinstance(data['reservations'], list), "Expected reservations to be an array"
-        
-        if len(data['reservations']) > 0:
-            print(f"   Found {len(data['reservations'])} reservation(s)")
-            first = data['reservations'][0]
-            print(f"   Latest reservation: {first.get('name')} - {first.get('ref')}")
-        else:
-            print("   No reservations found (empty list)")
-        
-        print("✅ PASSED: Reservations list endpoint working correctly")
-        return True
+        passed = (
+            response.status_code == 401 and
+            data.get("error") == "Unauthorized"
+        )
+        print_test(
+            "GET reservations without admin key",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
     except Exception as e:
-        print(f"❌ FAILED: {str(e)}")
+        print_test("GET reservations without admin key", False, f"Exception: {str(e)}")
         return False
 
-def test_nonexistent_endpoint():
-    """Test 5: GET /api/nonexistent - 404 handling"""
-    print("\n" + "="*60)
-    print("TEST 5: GET /api/nonexistent - 404 Handling")
-    print("="*60)
+def test_get_reservations_authorized():
+    """Test 5: GET /api/reservations with x-admin-key"""
     try:
-        response = requests.get(f"{BASE_URL}/nonexistent", timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.json()}")
-        
-        assert response.status_code == 404, f"Expected 404, got {response.status_code}"
+        headers = {"x-admin-key": ADMIN_KEY}
+        response = requests.get(f"{BASE_URL}/reservations", headers=headers, timeout=10)
         data = response.json()
-        assert 'error' in data, "Expected error message in response"
         
-        print("✅ PASSED: 404 handling working correctly")
-        return True
+        # Check response structure
+        has_stats = "stats" in data
+        stats_valid = False
+        if has_stats:
+            stats = data["stats"]
+            stats_valid = (
+                isinstance(stats.get("total"), int) and
+                isinstance(stats.get("today"), int) and
+                isinstance(stats.get("upcoming"), int) and
+                isinstance(stats.get("guests"), int)
+            )
+        
+        passed = (
+            response.status_code == 200 and
+            data.get("ok") == True and
+            "reservations" in data and
+            isinstance(data["reservations"], list) and
+            has_stats and
+            stats_valid
+        )
+        print_test(
+            "GET reservations with admin key (verify stats)",
+            passed,
+            f"Status: {response.status_code}, Reservations count: {len(data.get('reservations', []))}, Stats: {data.get('stats')}"
+        )
+        return passed, data.get("reservations", [])
     except Exception as e:
-        print(f"❌ FAILED: {str(e)}")
+        print_test("GET reservations with admin key", False, f"Exception: {str(e)}")
+        return False, []
+
+def test_patch_reservation_valid(reservation_id):
+    """Test 6: PATCH /api/reservations/{id} with valid status"""
+    try:
+        headers = {"x-admin-key": ADMIN_KEY}
+        response = requests.patch(
+            f"{BASE_URL}/reservations/{reservation_id}",
+            headers=headers,
+            json={"status": "seated"},
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 200 and
+            data.get("ok") == True
+        )
+        print_test(
+            "PATCH reservation with valid status",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("PATCH reservation with valid status", False, f"Exception: {str(e)}")
         return False
 
-def verify_mongodb_persistence():
-    """Verify data is persisted to MongoDB"""
-    print("\n" + "="*60)
-    print("VERIFICATION: MongoDB Persistence Check")
-    print("="*60)
-    print("Note: This test verifies data persistence by checking if")
-    print("      reservations created via POST are returned by GET")
-    
-    # Create a new reservation
-    tomorrow = (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")
-    payload = {
-        "name": "James Anderson",
-        "email": "james.anderson@email.com",
-        "phone": "+1-555-0199",
-        "guests": 2,
-        "date": tomorrow,
-        "time": "20:00",
-        "requests": "Gluten-free options needed"
-    }
-    
+def test_patch_reservation_invalid_status(reservation_id):
+    """Test 7: PATCH /api/reservations/{id} with invalid status"""
     try:
-        # Create reservation
-        create_response = requests.post(f"{BASE_URL}/reservations", json=payload, timeout=10)
-        assert create_response.status_code == 200, "Failed to create test reservation"
-        ref = create_response.json()['ref']
-        print(f"Created test reservation: {ref}")
-        
-        # Retrieve all reservations
-        get_response = requests.get(f"{BASE_URL}/reservations", timeout=10)
-        assert get_response.status_code == 200, "Failed to retrieve reservations"
-        
-        reservations = get_response.json()['reservations']
-        found = any(r['ref'] == ref for r in reservations)
-        
-        assert found, f"Reservation {ref} not found in GET response - persistence failed"
-        print(f"✅ PASSED: Reservation {ref} found in database - persistence working")
-        return True
+        headers = {"x-admin-key": ADMIN_KEY}
+        response = requests.patch(
+            f"{BASE_URL}/reservations/{reservation_id}",
+            headers=headers,
+            json={"status": "foo"},
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 400 and
+            "error" in data
+        )
+        print_test(
+            "PATCH reservation with invalid status",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
     except Exception as e:
-        print(f"❌ FAILED: {str(e)}")
+        print_test("PATCH reservation with invalid status", False, f"Exception: {str(e)}")
+        return False
+
+def test_patch_reservation_not_found():
+    """Test 8: PATCH /api/reservations/nonexistent-id"""
+    try:
+        headers = {"x-admin-key": ADMIN_KEY}
+        response = requests.patch(
+            f"{BASE_URL}/reservations/nonexistent-id-12345",
+            headers=headers,
+            json={"status": "seated"},
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 404 and
+            "error" in data
+        )
+        print_test(
+            "PATCH nonexistent reservation",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("PATCH nonexistent reservation", False, f"Exception: {str(e)}")
+        return False
+
+def test_patch_reservation_unauthorized(reservation_id):
+    """Test 9: PATCH /api/reservations/{id} without admin key"""
+    try:
+        response = requests.patch(
+            f"{BASE_URL}/reservations/{reservation_id}",
+            json={"status": "seated"},
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 401 and
+            data.get("error") == "Unauthorized"
+        )
+        print_test(
+            "PATCH reservation without admin key",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("PATCH reservation without admin key", False, f"Exception: {str(e)}")
+        return False
+
+def test_delete_reservation_valid(reservation_id):
+    """Test 10: DELETE /api/reservations/{id} with admin key"""
+    try:
+        headers = {"x-admin-key": ADMIN_KEY}
+        response = requests.delete(
+            f"{BASE_URL}/reservations/{reservation_id}",
+            headers=headers,
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 200 and
+            data.get("ok") == True
+        )
+        print_test(
+            "DELETE reservation with admin key",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("DELETE reservation with admin key", False, f"Exception: {str(e)}")
+        return False
+
+def test_delete_reservation_unauthorized(reservation_id):
+    """Test 11: DELETE /api/reservations/{id} without admin key"""
+    try:
+        response = requests.delete(
+            f"{BASE_URL}/reservations/{reservation_id}",
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 401 and
+            data.get("error") == "Unauthorized"
+        )
+        print_test(
+            "DELETE reservation without admin key",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("DELETE reservation without admin key", False, f"Exception: {str(e)}")
+        return False
+
+def test_delete_reservation_not_found():
+    """Test 12: DELETE /api/reservations/nonexistent-id"""
+    try:
+        headers = {"x-admin-key": ADMIN_KEY}
+        response = requests.delete(
+            f"{BASE_URL}/reservations/nonexistent-id-99999",
+            headers=headers,
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 404 and
+            "error" in data
+        )
+        print_test(
+            "DELETE nonexistent reservation",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("DELETE nonexistent reservation", False, f"Exception: {str(e)}")
+        return False
+
+def test_create_reservation_validation():
+    """Test 13: POST /api/reservations with missing fields"""
+    try:
+        response = requests.post(
+            f"{BASE_URL}/reservations",
+            json={"name": "Test User"},  # Missing required fields
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 400 and
+            data.get("error") == "Missing required fields"
+        )
+        print_test(
+            "POST reservation with missing fields",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("POST reservation with missing fields", False, f"Exception: {str(e)}")
         return False
 
 def main():
-    """Run all backend tests"""
-    print("\n" + "="*70)
-    print("BACKEND API TESTS - The Artisanal Hearth")
-    print("="*70)
-    print(f"Base URL: {BASE_URL}")
-    print(f"Test Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 80)
+    print("SUKOON CAFE API - BACKEND TEST SUITE")
+    print("Testing Admin Auth + Reservations CRUD")
+    print("=" * 80)
     
     results = []
     
-    # Run all tests
-    results.append(("Health Check", test_health_check()))
-    results.append(("Create Reservation (Valid)", test_create_reservation_valid()[0]))
-    results.append(("Create Reservation (Invalid)", test_create_reservation_missing_fields()))
-    results.append(("Get Reservations", test_get_reservations()))
-    results.append(("404 Handling", test_nonexistent_endpoint()))
-    results.append(("MongoDB Persistence", verify_mongodb_persistence()))
+    # Test 14: Health check
+    results.append(test_health_check())
+    
+    # Test 1: Admin login success
+    results.append(test_admin_login_success())
+    
+    # Test 2: Admin login failure
+    results.append(test_admin_login_failure())
+    
+    # Test 3: Create 2 reservations (public)
+    create_passed, reservation_ids = test_create_reservations()
+    results.append(create_passed)
+    
+    # Test 4: GET reservations unauthorized
+    results.append(test_get_reservations_unauthorized())
+    
+    # Test 5: GET reservations authorized with stats
+    get_passed, reservations = test_get_reservations_authorized()
+    results.append(get_passed)
+    
+    # Get a reservation ID for further tests
+    test_id = None
+    if reservation_ids:
+        test_id = reservation_ids[0]
+    elif reservations:
+        test_id = reservations[0].get("id")
+    
+    if test_id:
+        # Test 9: PATCH unauthorized (test before authorized to keep reservation intact)
+        results.append(test_patch_reservation_unauthorized(test_id))
+        
+        # Test 6: PATCH with valid status
+        results.append(test_patch_reservation_valid(test_id))
+        
+        # Test 7: PATCH with invalid status
+        results.append(test_patch_reservation_invalid_status(test_id))
+        
+        # Test 11: DELETE unauthorized
+        results.append(test_delete_reservation_unauthorized(test_id))
+        
+        # Test 10: DELETE with admin key
+        results.append(test_delete_reservation_valid(test_id))
+    else:
+        print("\n⚠️  WARNING: No reservation ID available for PATCH/DELETE tests")
+        results.extend([False, False, False, False, False])
+    
+    # Test 8: PATCH nonexistent
+    results.append(test_patch_reservation_not_found())
+    
+    # Test 12: DELETE nonexistent
+    results.append(test_delete_reservation_not_found())
+    
+    # Test 13: Validation
+    results.append(test_create_reservation_validation())
     
     # Summary
-    print("\n" + "="*70)
+    print("\n" + "=" * 80)
     print("TEST SUMMARY")
-    print("="*70)
-    passed = sum(1 for _, result in results if result)
+    print("=" * 80)
+    passed = sum(results)
     total = len(results)
-    
-    for test_name, result in results:
-        status = "✅ PASS" if result else "❌ FAIL"
-        print(f"{status} - {test_name}")
-    
-    print(f"\nTotal: {passed}/{total} tests passed")
+    print(f"Passed: {passed}/{total}")
+    print(f"Failed: {total - passed}/{total}")
     
     if passed == total:
-        print("\n🎉 All tests passed successfully!")
+        print("\n🎉 ALL TESTS PASSED!")
         return 0
     else:
-        print(f"\n⚠️  {total - passed} test(s) failed")
+        print(f"\n⚠️  {total - passed} TEST(S) FAILED")
         return 1
 
 if __name__ == "__main__":
