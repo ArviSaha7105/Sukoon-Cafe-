@@ -35,10 +35,41 @@ async function handler(request, { params }) {
     // Admin auth check (issues a session token if password matches)
     if (path === 'admin/login' && method === 'POST') {
       const { password } = await request.json();
-      if (password && password === process.env.ADMIN_KEY) {
+      const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
+      const userAgent = request.headers.get('user-agent') || 'unknown';
+      const success = !!(password && password === process.env.ADMIN_KEY);
+      try {
+        const database = await getDb();
+        await database.collection('admin_logins').insertOne({
+          id: uuidv4(),
+          timestamp: new Date().toISOString(),
+          success,
+          ip,
+          userAgent,
+        });
+      } catch (e) { /* non-fatal */ }
+      if (success) {
         return NextResponse.json({ ok: true, key: process.env.ADMIN_KEY });
       }
       return NextResponse.json({ error: 'Invalid password' }, { status: 401 });
+    }
+
+    // GET /api/admin/logins  (admin only) — login activity log
+    if (path === 'admin/logins' && method === 'GET') {
+      if (!isAdmin(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      const database = await getDb();
+      const list = await database.collection('admin_logins')
+        .find({}, { projection: { _id: 0 } })
+        .sort({ timestamp: -1 })
+        .limit(100)
+        .toArray();
+      const stats = {
+        total: list.length,
+        success: list.filter((l) => l.success).length,
+        failed: list.filter((l) => !l.success).length,
+        last: list[0]?.timestamp || null,
+      };
+      return NextResponse.json({ ok: true, logins: list, stats });
     }
 
     // POST /api/reservations  (public — used by the booking form)

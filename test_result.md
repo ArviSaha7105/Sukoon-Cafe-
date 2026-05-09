@@ -366,6 +366,66 @@ backend:
           agent: "testing"
           comment: "✅ PASSED - Status-only PATCH updates still work correctly. Backward compatibility maintained for existing admin panel functionality."
 
+  - task: "Admin login activity logging - failed login attempt"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - POST /api/admin/login with WRONG password returns 401 with { error: 'Invalid password' } and logs the failed attempt to admin_logins collection with fields: id (UUID), timestamp (ISO string), success: false, ip (string), userAgent (string)"
+
+  - task: "Admin login activity logging - successful login attempt"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - POST /api/admin/login with CORRECT password returns 200 with { ok: true, key: 'sukoon-admin-2025' } and logs the successful attempt to admin_logins collection with fields: id (UUID), timestamp (ISO string), success: true, ip (string), userAgent (string)"
+
+  - task: "GET /api/admin/logins without admin key"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 401 with { error: 'Unauthorized' } when x-admin-key header is missing or invalid"
+
+  - task: "GET /api/admin/logins with admin key and stats"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 200 with { ok: true, logins: [...], stats: {...} } when x-admin-key header is valid. Logins array contains objects with fields: id, timestamp, success (boolean), ip (string), userAgent (string). Stats object contains: total (6), success (3), failed (3), last (timestamp). Logins sorted by timestamp descending (most recent first). Verified that GET /api/admin/logins does NOT create admin_logins entries (only POST /api/admin/login logs)."
+
+  - task: "Verify admin login activity logging data integrity"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Verified that: (1) Most recent successful login exists with success: true, (2) Stats show total >= 2, success >= 1, failed >= 1, (3) GET /api/admin/logins does NOT create admin_logins entries (count remained constant across multiple GET requests), (4) Previous endpoints (POST /api/reservations, GET /api/reservations) still work correctly"
+
 frontend:
   - task: "Frontend testing"
     implemented: true
@@ -382,18 +442,18 @@ frontend:
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 3
+  test_sequence: 4
   run_ui: false
 
 test_plan:
   current_focus:
-    - "Admin login with correct password (POST /api/admin/login)"
-    - "Admin login with wrong password (POST /api/admin/login)"
-    - "Protected GET /api/reservations with admin key and stats"
-    - "PATCH /api/reservations/{id} with valid status"
-    - "DELETE /api/reservations/{id} with admin key"
+    - "Admin login activity logging - failed login attempt"
+    - "Admin login activity logging - successful login attempt"
+    - "GET /api/admin/logins without admin key"
+    - "GET /api/admin/logins with admin key and stats"
+    - "Verify admin login activity logging data integrity"
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
@@ -403,3 +463,5 @@ agent_communication:
       message: "Admin authentication and protected CRUD endpoints testing completed successfully. All 14 tests passed: (1) Health check updated to 'Sukoon Cafe', (2) Admin login with correct password returns key, (3) Admin login with wrong password returns 401, (4) Public POST /api/reservations creates reservations with AH-XXXXXX refs, (5) GET /api/reservations without admin key returns 401, (6) GET /api/reservations with admin key returns reservations array and stats object with numeric fields (total, today, upcoming, guests), (7) PATCH reservation with valid status updates successfully, (8) PATCH with invalid status returns 400, (9) PATCH nonexistent reservation returns 404, (10) PATCH without admin key returns 401, (11) DELETE reservation with admin key removes successfully, (12) DELETE without admin key returns 401, (13) DELETE nonexistent reservation returns 404, (14) POST validation still works for missing fields. All authorization checks working correctly. No critical issues found."
     - agent: "testing"
       message: "Extended PATCH support regression testing completed successfully. All 9 tests passed: (1) Admin login works, (2) Reservation creation works, (3) PATCH with multiple fields (name, phone, guests, date, time, requests, status) updates successfully, (4) All updated fields persist correctly in database (verified via GET), (5) PATCH with empty body returns 400 'No valid fields to update', (6) PATCH with invalid status returns 400 'Invalid status', (7) PATCH with status-only update still works (backward compatibility maintained), (8) PATCH without admin key returns 401 'Unauthorized', (9) DELETE and verification works correctly. Extended PATCH functionality is fully operational and backward compatible. No critical issues found."
+    - agent: "testing"
+      message: "Admin login activity logging feature testing completed successfully. All 20 tests passed (14 existing + 6 new): NEW TESTS: (1) POST /api/admin/login with WRONG password returns 401 and logs failed attempt to admin_logins collection, (2) POST /api/admin/login with CORRECT password returns 200 with key and logs successful attempt, (3) GET /api/admin/logins without x-admin-key returns 401 Unauthorized, (4) GET /api/admin/logins with x-admin-key returns 200 with logins array (6 entries) and stats object (total: 6, success: 3, failed: 3, last: timestamp), (5) Logins array structure verified: each entry has id (UUID), timestamp (ISO string), success (boolean), ip (string), userAgent (string), sorted by timestamp descending, (6) Verified GET /api/admin/logins does NOT create admin_logins entries (count remained 6 across multiple requests). All previous endpoints (POST /api/reservations, GET /api/reservations) still work correctly. No critical issues found."

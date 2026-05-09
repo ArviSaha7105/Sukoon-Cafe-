@@ -390,10 +390,198 @@ def test_create_reservation_validation():
         print_test("POST reservation with missing fields", False, f"Exception: {str(e)}")
         return False
 
+def test_admin_login_wrong_password_logs():
+    """Test 15: POST /api/admin/login with WRONG password logs attempt"""
+    try:
+        response = requests.post(
+            f"{BASE_URL}/admin/login",
+            json={"password": "wrong-password-test"},
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 401 and
+            data.get("error") == "Invalid password"
+        )
+        print_test(
+            "Admin login with WRONG password (should log attempt)",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("Admin login with WRONG password", False, f"Exception: {str(e)}")
+        return False
+
+def test_admin_login_correct_password_logs():
+    """Test 16: POST /api/admin/login with CORRECT password logs attempt"""
+    try:
+        response = requests.post(
+            f"{BASE_URL}/admin/login",
+            json={"password": ADMIN_KEY},
+            timeout=10
+        )
+        data = response.json()
+        passed = (
+            response.status_code == 200 and
+            data.get("ok") == True and
+            data.get("key") == ADMIN_KEY
+        )
+        print_test(
+            "Admin login with CORRECT password (should log attempt)",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("Admin login with CORRECT password", False, f"Exception: {str(e)}")
+        return False
+
+def test_get_admin_logins_unauthorized():
+    """Test 17: GET /api/admin/logins WITHOUT x-admin-key"""
+    try:
+        response = requests.get(f"{BASE_URL}/admin/logins", timeout=10)
+        data = response.json()
+        passed = (
+            response.status_code == 401 and
+            data.get("error") == "Unauthorized"
+        )
+        print_test(
+            "GET /api/admin/logins without x-admin-key",
+            passed,
+            f"Status: {response.status_code}, Response: {data}"
+        )
+        return passed
+    except Exception as e:
+        print_test("GET /api/admin/logins without x-admin-key", False, f"Exception: {str(e)}")
+        return False
+
+def test_get_admin_logins_authorized():
+    """Test 18: GET /api/admin/logins WITH x-admin-key"""
+    try:
+        headers = {"x-admin-key": ADMIN_KEY}
+        response = requests.get(f"{BASE_URL}/admin/logins", headers=headers, timeout=10)
+        data = response.json()
+        
+        # Check response structure
+        passed = (
+            response.status_code == 200 and
+            data.get("ok") == True and
+            "logins" in data and
+            isinstance(data["logins"], list) and
+            "stats" in data
+        )
+        
+        if passed and len(data["logins"]) > 0:
+            # Verify logins array structure
+            first_login = data["logins"][0]
+            logins_structure_valid = (
+                "id" in first_login and
+                "timestamp" in first_login and
+                "success" in first_login and
+                isinstance(first_login["success"], bool) and
+                "ip" in first_login and
+                isinstance(first_login["ip"], str) and
+                "userAgent" in first_login and
+                isinstance(first_login["userAgent"], str)
+            )
+            
+            # Verify stats structure
+            stats = data["stats"]
+            stats_valid = (
+                "total" in stats and isinstance(stats["total"], int) and stats["total"] >= 2 and
+                "success" in stats and isinstance(stats["success"], int) and stats["success"] >= 1 and
+                "failed" in stats and isinstance(stats["failed"], int) and stats["failed"] >= 1 and
+                "last" in stats
+            )
+            
+            # Verify logins are sorted by timestamp descending (most recent first)
+            timestamps_sorted = True
+            if len(data["logins"]) > 1:
+                for i in range(len(data["logins"]) - 1):
+                    if data["logins"][i]["timestamp"] < data["logins"][i + 1]["timestamp"]:
+                        timestamps_sorted = False
+                        break
+            
+            passed = passed and logins_structure_valid and stats_valid and timestamps_sorted
+            
+            print_test(
+                "GET /api/admin/logins with x-admin-key (verify structure & stats)",
+                passed,
+                f"Status: {response.status_code}, Logins count: {len(data['logins'])}, Stats: {stats}, Timestamps sorted: {timestamps_sorted}"
+            )
+        else:
+            print_test(
+                "GET /api/admin/logins with x-admin-key",
+                passed,
+                f"Status: {response.status_code}, Response: {data}"
+            )
+        
+        return passed, data.get("logins", [])
+    except Exception as e:
+        print_test("GET /api/admin/logins with x-admin-key", False, f"Exception: {str(e)}")
+        return False, []
+
+def test_verify_successful_login_logged(logins):
+    """Test 19: Verify most recent successful login is from step 2"""
+    try:
+        # Find the most recent successful login
+        successful_logins = [l for l in logins if l.get("success") == True]
+        
+        passed = len(successful_logins) >= 1
+        
+        if passed:
+            most_recent_success = successful_logins[0]
+            print_test(
+                "Verify most recent successful login exists",
+                passed,
+                f"Found {len(successful_logins)} successful login(s), most recent: {most_recent_success.get('timestamp')}"
+            )
+        else:
+            print_test(
+                "Verify most recent successful login exists",
+                passed,
+                "No successful logins found"
+            )
+        
+        return passed
+    except Exception as e:
+        print_test("Verify most recent successful login", False, f"Exception: {str(e)}")
+        return False
+
+def test_get_admin_logins_no_side_effect():
+    """Test 20: Verify GET /api/admin/logins does NOT create admin_logins entry"""
+    try:
+        headers = {"x-admin-key": ADMIN_KEY}
+        
+        # Get current count
+        response1 = requests.get(f"{BASE_URL}/admin/logins", headers=headers, timeout=10)
+        data1 = response1.json()
+        count1 = data1.get("stats", {}).get("total", 0)
+        
+        # Call GET again
+        response2 = requests.get(f"{BASE_URL}/admin/logins", headers=headers, timeout=10)
+        data2 = response2.json()
+        count2 = data2.get("stats", {}).get("total", 0)
+        
+        # Count should remain the same
+        passed = (count1 == count2)
+        
+        print_test(
+            "Verify GET /api/admin/logins does NOT create admin_logins entry",
+            passed,
+            f"Count before: {count1}, Count after: {count2}"
+        )
+        
+        return passed
+    except Exception as e:
+        print_test("Verify GET /api/admin/logins no side effect", False, f"Exception: {str(e)}")
+        return False
+
 def main():
     print("=" * 80)
     print("SUKOON CAFE API - BACKEND TEST SUITE")
-    print("Testing Admin Auth + Reservations CRUD")
+    print("Testing Admin Auth + Reservations CRUD + Admin Login Activity Logging")
     print("=" * 80)
     
     results = []
@@ -452,6 +640,34 @@ def main():
     
     # Test 13: Validation
     results.append(test_create_reservation_validation())
+    
+    # NEW TESTS FOR ADMIN LOGIN ACTIVITY LOGGING
+    print("\n" + "=" * 80)
+    print("ADMIN LOGIN ACTIVITY LOGGING TESTS")
+    print("=" * 80)
+    
+    # Test 15: Admin login with WRONG password (should log)
+    results.append(test_admin_login_wrong_password_logs())
+    
+    # Test 16: Admin login with CORRECT password (should log)
+    results.append(test_admin_login_correct_password_logs())
+    
+    # Test 17: GET /api/admin/logins without x-admin-key
+    results.append(test_get_admin_logins_unauthorized())
+    
+    # Test 18: GET /api/admin/logins with x-admin-key
+    get_logins_passed, logins = test_get_admin_logins_authorized()
+    results.append(get_logins_passed)
+    
+    # Test 19: Verify most recent successful login
+    if logins:
+        results.append(test_verify_successful_login_logged(logins))
+    else:
+        print("\n⚠️  WARNING: No logins data available for verification")
+        results.append(False)
+    
+    # Test 20: Verify GET /api/admin/logins does NOT create admin_logins entry
+    results.append(test_get_admin_logins_no_side_effect())
     
     # Summary
     print("\n" + "=" * 80)

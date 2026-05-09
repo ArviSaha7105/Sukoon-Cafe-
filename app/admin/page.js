@@ -1,8 +1,9 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, LogOut, Search, RefreshCw, Trash2, CheckCircle, XCircle, Users, CalendarDays, ClipboardList, Crown, Mail, Phone, MessageSquare, Plus, Pencil, MessageCircle, Copy, Download, ArrowUpDown, Sun, Sunset, Moon } from 'lucide-react';
+import { Lock, LogOut, Search, RefreshCw, Trash2, CheckCircle, XCircle, Users, CalendarDays, ClipboardList, Crown, Mail, Phone, MessageSquare, Plus, Pencil, MessageCircle, Copy, Download, ArrowUpDown, Sun, Sunset, Moon, Printer, History, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
+import Receipt, { printReceipt } from '@/components/Receipt';
 
 const STATUSES = [
   { value: 'confirmed', label: 'Confirmed', color: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10' },
@@ -60,11 +61,19 @@ export default function AdminPage() {
   const [editing, setEditing] = useState(false);  // edit mode in drawer
   const [showNew, setShowNew] = useState(false);  // manual reservation modal
   const [bulkIds, setBulkIds] = useState(new Set());
+  const [tab, setTab] = useState('reservations'); // reservations | logins
+  const [logins, setLogins] = useState([]);
+  const [loginStats, setLoginStats] = useState({ total: 0, success: 0, failed: 0, last: null });
+  const [printTarget, setPrintTarget] = useState(null);
 
   useEffect(() => {
     const k = typeof window !== 'undefined' ? sessionStorage.getItem('sukoon_admin_key') : null;
     if (k) { setAuthed(true); fetchData(k); }
   }, []);
+
+  useEffect(() => {
+    if (authed && tab === 'logins') fetchLogins();
+  }, [authed, tab]);
 
   const adminKey = () => (typeof window !== 'undefined' ? sessionStorage.getItem('sukoon_admin_key') : null);
   const authHeaders = () => ({ 'Content-Type': 'application/json', 'x-admin-key': adminKey() || '' });
@@ -93,6 +102,21 @@ export default function AdminPage() {
   }
 
   function logout() { sessionStorage.removeItem('sukoon_admin_key'); setAuthed(false); setList([]); }
+
+  async function fetchLogins() {
+    try {
+      const res = await fetch('/api/admin/logins', { headers: { 'x-admin-key': adminKey() || '' } });
+      if (!res.ok) throw new Error((await res.json()).error || 'Failed');
+      const data = await res.json();
+      setLogins(data.logins || []);
+      setLoginStats(data.stats || { total: 0, success: 0, failed: 0, last: null });
+    } catch (e) { toast.error(e.message); }
+  }
+
+  function doPrint(r) {
+    setPrintTarget(r);
+    printReceipt();
+  }
 
   async function patchReservation(id, body) {
     const res = await fetch(`/api/reservations/${id}`, { method: 'PATCH', headers: authHeaders(), body: JSON.stringify(body) });
@@ -238,21 +262,26 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen pt-28 pb-20 px-6">
+      <Receipt reservation={printTarget} />
       <div className="max-w-[1400px] mx-auto">
         {/* Header */}
-        <div className="flex items-end justify-between flex-wrap gap-4 mb-10">
+        <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
           <div>
             <div className="section-eyebrow mb-2">Concierge Console</div>
-            <h1 className="font-serif text-4xl md:text-5xl text-ivory">Reservations <span className="italic text-gold">Dashboard</span></h1>
+            <h1 className="font-serif text-4xl md:text-5xl text-ivory">{tab === 'reservations' ? <>Reservations <span className="italic text-gold">Dashboard</span></> : <>Activity <span className="italic text-gold">Log</span></>}</h1>
           </div>
           <div className="flex gap-3 flex-wrap">
-            <button onClick={() => setShowNew(true)} className="btn-gold btn-gold-solid !py-2.5 !px-4 text-[0.7rem] flex items-center gap-2">
-              <Plus size={14} /> New Booking
-            </button>
-            <button onClick={() => exportCsv(filtered)} className="btn-gold !py-2.5 !px-4 text-[0.7rem] flex items-center gap-2">
-              <Download size={14} /> Export CSV
-            </button>
-            <button onClick={() => fetchData()} disabled={loading} className="btn-gold !py-2.5 !px-4 text-[0.7rem] disabled:opacity-50 flex items-center gap-2">
+            {tab === 'reservations' && (
+              <>
+                <button onClick={() => setShowNew(true)} className="btn-gold btn-gold-solid !py-2.5 !px-4 text-[0.7rem] flex items-center gap-2">
+                  <Plus size={14} /> New Booking
+                </button>
+                <button onClick={() => exportCsv(filtered)} className="btn-gold !py-2.5 !px-4 text-[0.7rem] flex items-center gap-2">
+                  <Download size={14} /> Export CSV
+                </button>
+              </>
+            )}
+            <button onClick={() => tab === 'reservations' ? fetchData() : fetchLogins()} disabled={loading} className="btn-gold !py-2.5 !px-4 text-[0.7rem] disabled:opacity-50 flex items-center gap-2">
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
             </button>
             <button onClick={logout} className="btn-gold !py-2.5 !px-4 text-[0.7rem] flex items-center gap-2">
@@ -261,13 +290,21 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <Stat icon={<ClipboardList />} label="Total" value={stats.total} />
-          <Stat icon={<CalendarDays />} label="Today" value={stats.today} highlight />
-          <Stat icon={<Crown />} label="Upcoming" value={stats.upcoming} />
-          <Stat icon={<Users />} label="Guests Booked" value={stats.guests} />
+        {/* Tabs */}
+        <div className="flex gap-1 border-b border-gold/30 mb-8">
+          <TabBtn active={tab === 'reservations'} onClick={() => setTab('reservations')} icon={<ClipboardList size={14} />} label="Reservations" />
+          <TabBtn active={tab === 'logins'} onClick={() => setTab('logins')} icon={<History size={14} />} label="Activity Log" />
         </div>
+
+        {tab === 'reservations' ? (
+          <>
+            {/* Stats */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+              <Stat icon={<ClipboardList />} label="Total" value={stats.total} />
+              <Stat icon={<CalendarDays />} label="Today" value={stats.today} highlight />
+              <Stat icon={<Crown />} label="Upcoming" value={stats.upcoming} />
+              <Stat icon={<Users />} label="Guests Booked" value={stats.guests} />
+            </div>
 
         {/* Filters */}
         <div className="border border-gold/25 p-5 mb-3 flex flex-col gap-4">
@@ -374,6 +411,7 @@ export default function AdminPage() {
                         <div className="inline-flex gap-1.5">
                           <a href={whatsappLink(r)} target="_blank" rel="noopener noreferrer" title="WhatsApp" className="p-2 border border-gold/30 hover:border-emerald-400 text-emerald-400/80 hover:text-emerald-400"><MessageCircle size={14} /></a>
                           <button onClick={() => copyDetails(r)} title="Copy details" className="p-2 border border-gold/30 hover:border-gold text-ivory/70 hover:text-gold"><Copy size={14} /></button>
+                          <button onClick={() => doPrint(r)} title="Print receipt" className="p-2 border border-gold/30 hover:border-gold text-ivory/70 hover:text-gold"><Printer size={14} /></button>
                           <button onClick={() => { setSelected(r); setEditing(true); }} title="Edit" className="p-2 border border-gold/30 hover:border-gold text-gold/80 hover:text-gold"><Pencil size={14} /></button>
                           {r.status !== 'seated' && r.status !== 'completed' && (
                             <button onClick={() => updateStatus(r.id, 'seated')} title="Mark seated" className="p-2 border border-gold/30 hover:border-emerald-400 text-emerald-400/70 hover:text-emerald-400"><CheckCircle size={14} /></button>
@@ -397,6 +435,10 @@ export default function AdminPage() {
             )}
           </div>
         </div>
+        </>
+        ) : (
+          <ActivityLog logins={logins} stats={loginStats} />
+        )}
       </div>
 
       {/* Detail / Edit Drawer */}
@@ -426,6 +468,7 @@ export default function AdminPage() {
                   <div className="mt-6 flex flex-wrap gap-2">
                     <a href={whatsappLink(selected)} target="_blank" rel="noopener noreferrer" className="px-3 py-2 text-[0.65rem] tracking-[0.22em] uppercase border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-2"><MessageCircle size={13} /> WhatsApp</a>
                     <button onClick={() => copyDetails(selected)} className="px-3 py-2 text-[0.65rem] tracking-[0.22em] uppercase border border-gold/30 text-ivory/80 hover:border-gold flex items-center gap-2"><Copy size={13} /> Copy</button>
+                    <button onClick={() => doPrint(selected)} className="px-3 py-2 text-[0.65rem] tracking-[0.22em] uppercase border border-gold/40 text-gold hover:bg-gold/10 flex items-center gap-2"><Printer size={13} /> Print receipt</button>
                     <button onClick={() => setEditing(true)} className="px-3 py-2 text-[0.65rem] tracking-[0.22em] uppercase border border-gold/40 text-gold hover:bg-gold/10 flex items-center gap-2"><Pencil size={13} /> Edit</button>
                   </div>
 
@@ -474,6 +517,92 @@ export default function AdminPage() {
 function Chip({ active, onClick, children }) {
   return (
     <button onClick={onClick} className={`px-3 py-2 text-[0.65rem] tracking-[0.2em] uppercase border transition ${active ? 'bg-gold text-midnight border-gold' : 'border-gold/30 text-ivory/70 hover:border-gold'}`}>{children}</button>
+  );
+}
+
+function TabBtn({ active, onClick, icon, label }) {
+  return (
+    <button onClick={onClick} className={`px-5 py-3 text-[0.7rem] tracking-[0.22em] uppercase flex items-center gap-2 border-b-2 -mb-px transition ${active ? 'border-gold text-gold' : 'border-transparent text-ivory/55 hover:text-ivory'}`}>
+      {icon}{label}
+    </button>
+  );
+}
+
+function ActivityLog({ logins, stats }) {
+  function fmt(ts) {
+    if (!ts) return '—';
+    try { return new Date(ts).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }); }
+    catch { return ts; }
+  }
+  function relTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts).getTime();
+    const diff = Date.now() - d;
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    const days = Math.floor(h / 24);
+    return `${days}d ago`;
+  }
+  function shortUA(ua) {
+    if (!ua) return 'unknown';
+    const m = ua.match(/(Chrome|Safari|Firefox|Edg|OPR|Mobile)[/\s]?(\d+)?/);
+    const os = ua.match(/(Windows|Mac|Linux|Android|iPhone|iPad)/);
+    return `${m ? m[1] + (m[2] ? ' ' + m[2] : '') : 'Browser'} · ${os ? os[1] : 'Unknown OS'}`;
+  }
+
+  return (
+    <>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <Stat icon={<History />} label="Total attempts" value={stats.total} />
+        <Stat icon={<ShieldCheck />} label="Successful" value={stats.success} highlight />
+        <Stat icon={<ShieldAlert />} label="Failed" value={stats.failed} />
+        <Stat icon={<History />} label="Last attempt" value={stats.last ? relTime(stats.last) : '—'} />
+      </div>
+
+      <div className="border border-gold/25 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-black/40 text-gold uppercase tracking-[0.2em] text-[0.6rem]">
+              <tr>
+                <th className="text-left px-4 py-4">When</th>
+                <th className="text-left px-4 py-4">Result</th>
+                <th className="text-left px-4 py-4">IP Address</th>
+                <th className="text-left px-4 py-4">Device</th>
+                <th className="text-left px-4 py-4 hidden lg:table-cell">User Agent</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logins.map((l) => (
+                <tr key={l.id} className="border-t border-gold/15 hover:bg-gold/5">
+                  <td className="px-4 py-4 whitespace-nowrap">
+                    <div className="text-ivory/85">{fmt(l.timestamp)}</div>
+                    <div className="text-ivory/45 text-xs">{relTime(l.timestamp)}</div>
+                  </td>
+                  <td className="px-4 py-4">
+                    {l.success ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[0.6rem] tracking-[0.22em] uppercase border border-emerald-500/40 bg-emerald-500/10 text-emerald-300"><ShieldCheck size={12} /> Success</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[0.6rem] tracking-[0.22em] uppercase border border-rose-500/40 bg-rose-500/10 text-rose-300"><ShieldAlert size={12} /> Failed</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-4 font-mono text-gold/90 text-xs">{l.ip}</td>
+                  <td className="px-4 py-4 text-ivory/80 text-xs">{shortUA(l.userAgent)}</td>
+                  <td className="px-4 py-4 text-ivory/45 text-xs italic max-w-[360px] truncate hidden lg:table-cell" title={l.userAgent}>{l.userAgent}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {logins.length === 0 && (
+            <div className="text-center py-16 text-ivory/40 italic font-serif text-lg">No login activity yet.</div>
+          )}
+        </div>
+      </div>
+
+      <p className="text-ivory/40 text-xs italic mt-4">Showing the last 100 sign-in attempts. Failed attempts are kept to help spot suspicious activity.</p>
+    </>
   );
 }
 
