@@ -1,0 +1,44 @@
+{
+  "cafeName": "The Artisanal Hearth",
+  "tagline": "A Sanctuary of Flavor in North Dumdum",
+  "location": "North Dumdum, Kolkata",
+  "address": "42 Jessore Road, North Dumdum, Kolkata, West Bengal 700074",
+  "phone": "+91 98300 12345",
+  "whatsapp": "919830012345",
+  "email": "concierge@artisanalhearth.in",
+  "hours": "Tue – Sun · 8:00 AM – 11:00 PM (Closed Mondays)",
+  "coordinates": { "lat": 22.6505, "lng": 88.4131 },
+  "featured": [1, 4, 7],
+  "menu": [
+    { "id": 1, "category": "Specialty Coffee", "name": "Gold-Dust Latte", "price": "₹349", "diet": "Veg", "glutenFree": true, "notes": "Sourced from Chikmagalur estates, finished with 24k edible gold flakes and a velvet of micro-foam.", "image": "https://images.unsplash.com/photo-1576193716917-3e530cbab1bc?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "id": 2, "category": "Specialty Coffee", "name": "Smoked Maple Cortado", "price": "₹289", "diet": "Veg", "glutenFree": true, "notes": "Cherrywood-smoked single-origin espresso, balanced with Quebec maple and cold-pressed oat.", "image": "https://images.unsplash.com/photo-1611946010711-a8137c788347?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "id": 3, "category": "Specialty Coffee", "name": "Saffron Rose Cappuccino", "price": "₹319", "diet": "Veg", "glutenFree": true, "notes": "Kashmiri saffron infusion, Damask rose petals and a whisper of cardamom dust.", "image": "https://images.unsplash.com/photo-1578602192898-847e2ab99b3a?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "id": 4, "category": "Artisanal Bakery", "name": "Saffron Croissant", "price": "₹280", "diet": "Veg", "glutenFree": false, "notes": "Hand-laminated, 72-hour cold-fermented dough, brushed with saffron honey glaze.", "image": "https://images.unsplash.com/photo-1606758184328-faab9a86f4d3?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "id": 5, "category": "Artisanal Bakery", "name": "Dark Chocolate Babka", "price": "₹320", "diet": "Veg", "glutenFree": false, "notes": "70% Valrhona ganache woven through brioche, finished with smoked sea salt.", "image": "https://images.unsplash.com/photo-1599125816289-736f5025fc05?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "id": 6, "category": "Artisanal Bakery", "name": "Almond Frangipane Tart", "price": "₹260", "diet": "Veg", "glutenFree": false, "notes": "Stone-milled almond cream over poached Himachali pear in vanilla syrup.", "image": "https://images.unsplash.com/photo-1700446390208-e9e9c7441bb2?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "id": 7, "category": "Gourmet Mains", "name": "Truffle Mushroom Toast", "price": "₹540", "diet": "Veg", "glutenFree": false, "notes": "Wild forest mushrooms in black truffle butter, atop charred sourdough with shaved Parmigiano.", "image": "https://images.unsplash.com/photo-1655933143646-7893735562ed?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "id": 8, "category": "Gourmet Mains", "name": "Smoked Bengal Chicken Confit", "price": "₹680", "diet": "Non-Veg", "glutenFree": true, "notes": "Slow-cooked free-range chicken, mustard-honey glaze, charred greens and ghee-pearl barley.", "image": "https://images.unsplash.com/photo-1720167400188-5016648fe6c1?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "id": 9, "category": "Gourmet Mains", "name": "Heirloom Beet Carpaccio", "price": "₹460", "diet": "Veg", "glutenFree": true, "notes": "Salt-baked golden and ruby beets, whipped goat cheese, candied walnut and aged balsamic.", "image": "https://images.unsplash.com/photo-1608534516253-3508c04f773d?crop=entropy&cs=srgb&fm=jpg&q=85" }
+  ],
+  "baristas": [
+    { "name": "Arnav Sengupta", "title": "Head Barista · Q-Grader", "bio": "A decade roasting in Florence and Melbourne. Believes the perfect espresso is poetry, not chemistry.", "image": "https://images.unsplash.com/photo-1611946010711-a8137c788347?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "name": "Mira Banerjee", "title": "Pastry Chef", "bio": "Trained at Le Cordon Bleu Paris. Brings 72-hour fermentations and Bengali heart to every lamination.", "image": "https://images.unsplash.com/photo-1599125816289-736f5025fc05?crop=entropy&cs=srgb&fm=jpg&q=85" },
+    { "name": "Ishaan Roy", "title": "Roastmaster", "bio": "Sources direct-trade beans from Chikmagalur, Araku and Coorg. Tastes 60 cups before sunrise.", "image": "https://images.unsplash.com/photo-1720167400188-5016648fe6c1?crop=entropy&cs=srgb&fm=jpg&q=85" }
+  ],
+  "timeline": [
+    { "year": "2014", "title": "A Whisper of an Idea", "text": "Founder Tania Roy returns to North Dumdum after a decade abroad, longing for a sanctuary where Kolkata's old-world warmth meets European craft." },
+    { "year": "2017", "title": "The First Hearth", "text": "A century-old colonial bungalow on Jessore Road is restored — Burma teak floors, brass fittings and a single copper espresso bar." },
+    { "year": "2020", "title": "The Roastery", "text": "Direct-trade partnerships are forged with single-estate growers across Chikmagalur, Araku and Coorg." },
+    { "year": "2024", "title": "A Modern Ritual", "text": "Recognised by Conde Nast Traveller India among the 'Top 25 Cafés to Watch'. Yet, every cup is still poured by hand." }
+  ],
+  "gallery": [
+    "https://images.unsplash.com/photo-1618063881344-1a55711a3275?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "https://images.unsplash.com/photo-1655933143646-7893735562ed?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "https://images.unsplash.com/photo-1655933146234-58031e200219?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "https://images.unsplash.com/photo-1576193716917-3e530cbab1bc?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "https://images.unsplash.com/photo-1606758184328-faab9a86f4d3?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "https://images.unsplash.com/photo-1575296397281-0f93903a6592?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "https://images.unsplash.com/photo-1578602192898-847e2ab99b3a?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "https://images.unsplash.com/photo-1608534516253-3508c04f773d?crop=entropy&cs=srgb&fm=jpg&q=85"
+  ]
+}
