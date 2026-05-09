@@ -330,6 +330,42 @@ backend:
           agent: "testing"
           comment: "✅ PASSED - Returns 404 with { error: 'Not found' } when reservation ID does not exist in database"
 
+  - task: "PATCH /api/reservations/{id} with multiple fields (extended support)"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - PATCH now supports updating all fields (name, email, phone, guests, date, time, requests, status). Successfully updated all 7 fields in a single PATCH request. All fields persisted correctly in database."
+
+  - task: "PATCH /api/reservations/{id} with empty body validation"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Returns 400 with { error: 'No valid fields to update' } when PATCH body is empty or contains no valid fields"
+
+  - task: "PATCH /api/reservations/{id} backward compatibility (status-only)"
+    implemented: true
+    working: true
+    file: "app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Status-only PATCH updates still work correctly. Backward compatibility maintained for existing admin panel functionality."
+
 frontend:
   - task: "Frontend testing"
     implemented: true
@@ -346,7 +382,7 @@ frontend:
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 2
+  test_sequence: 3
   run_ui: false
 
 test_plan:
@@ -365,3 +401,5 @@ agent_communication:
       message: "Backend API testing completed successfully. All 6 tests passed: (1) Health check endpoint returns correct response, (2) Reservation creation with valid data works and persists to MongoDB, (3) Validation correctly rejects missing required fields with 400 error, (4) Reservation listing returns all stored reservations, (5) 404 handling works for nonexistent routes, (6) MongoDB persistence verified - data is properly stored and retrieved. Database note: .env has DB_NAME='your_database_name' but code correctly falls back to 'artisanal_hearth' as intended. All endpoints use correct /api prefix and NEXT_PUBLIC_BASE_URL. No critical issues found."
     - agent: "testing"
       message: "Admin authentication and protected CRUD endpoints testing completed successfully. All 14 tests passed: (1) Health check updated to 'Sukoon Cafe', (2) Admin login with correct password returns key, (3) Admin login with wrong password returns 401, (4) Public POST /api/reservations creates reservations with AH-XXXXXX refs, (5) GET /api/reservations without admin key returns 401, (6) GET /api/reservations with admin key returns reservations array and stats object with numeric fields (total, today, upcoming, guests), (7) PATCH reservation with valid status updates successfully, (8) PATCH with invalid status returns 400, (9) PATCH nonexistent reservation returns 404, (10) PATCH without admin key returns 401, (11) DELETE reservation with admin key removes successfully, (12) DELETE without admin key returns 401, (13) DELETE nonexistent reservation returns 404, (14) POST validation still works for missing fields. All authorization checks working correctly. No critical issues found."
+    - agent: "testing"
+      message: "Extended PATCH support regression testing completed successfully. All 9 tests passed: (1) Admin login works, (2) Reservation creation works, (3) PATCH with multiple fields (name, phone, guests, date, time, requests, status) updates successfully, (4) All updated fields persist correctly in database (verified via GET), (5) PATCH with empty body returns 400 'No valid fields to update', (6) PATCH with invalid status returns 400 'Invalid status', (7) PATCH with status-only update still works (backward compatibility maintained), (8) PATCH without admin key returns 401 'Unauthorized', (9) DELETE and verification works correctly. Extended PATCH functionality is fully operational and backward compatible. No critical issues found."

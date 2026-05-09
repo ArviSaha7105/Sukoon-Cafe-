@@ -83,19 +83,25 @@ async function handler(request, { params }) {
       return NextResponse.json({ ok: true, reservations: list, stats });
     }
 
-    // PATCH /api/reservations/:id  (admin only)
+    // PATCH /api/reservations/:id  (admin only) — supports status only OR full edit
     if (segments[0] === 'reservations' && segments.length === 2 && method === 'PATCH') {
       if (!isAdmin(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       const id = segments[1];
-      const { status } = await request.json();
-      if (!['confirmed', 'cancelled', 'seated', 'completed'].includes(status)) {
+      const body = await request.json();
+      const allowedFields = ['name', 'email', 'phone', 'guests', 'date', 'time', 'requests', 'status'];
+      const update = {};
+      for (const f of allowedFields) {
+        if (body[f] !== undefined) update[f] = f === 'guests' ? Number(body[f]) : body[f];
+      }
+      if (update.status && !['confirmed', 'cancelled', 'seated', 'completed'].includes(update.status)) {
         return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
       }
+      if (Object.keys(update).length === 0) {
+        return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
+      }
+      update.updatedAt = new Date().toISOString();
       const database = await getDb();
-      const result = await database.collection('reservations').updateOne(
-        { id },
-        { $set: { status, updatedAt: new Date().toISOString() } }
-      );
+      const result = await database.collection('reservations').updateOne({ id }, { $set: update });
       if (result.matchedCount === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       return NextResponse.json({ ok: true });
     }
